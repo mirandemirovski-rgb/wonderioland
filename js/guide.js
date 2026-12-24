@@ -76,7 +76,7 @@ const DOES = {
   museum: 'Your photos on a long wall, with your captions and stories.', dark: 'A photo appears slowly under his hand, like in an old darkroom.', collection: 'Three cards a day. The things he likes stay in his album.', globe: 'He shakes the snow globe and finds a photo inside. Christmas things are on the shelf.', joys: 'Feasts, animals and small pleasures.', years: 'Your photos in order, from the first day to today. Also “this day, before”.', mosaic: 'One big photo of you two, made of all the small ones. He can go close and tap each one.',
 };
 const TOP = [
-  ['The city', 'Drag to turn it. Tap a district to visit it. The hour and the lights follow Athens.'], ['Hug me', 'One button for a hard moment. A hug, a photo of you or a cat, your line, or a slow breath. You see that he pressed it.'], ['The Study', 'The calm side, for work. A room in 3D. He drags to look around and taps an object to open its tool. “All tools” is a simple list. The window shows the living city.'],
+  ['The city', 'Drag to travel over the land. Two fingers, or the right mouse button, turn it. Pinch or use the wheel to come closer. Tap a district to visit it. The hour and the lights follow Athens.'], ['Hug me', 'One button for a hard moment. A hug, a photo of you or a cat, your line, or a slow breath. You see that he pressed it.'], ['The Study', 'The calm side, for work. A room in 3D. He drags to look around and taps an object to open its tool. “All tools” is a simple list. The window shows the living city.'],
 ];
 
 const card = (t, body, more = '') => `<details class="card"><summary>${t}</summary>${body}${more}</details>`;

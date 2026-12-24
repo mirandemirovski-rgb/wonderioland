@@ -138,7 +138,7 @@ const PAL = [
 ];
 
 /* ---------- the city itself ---------- */
-export function createCity(canvas, { onTap, onLabels, calm = false, quality = 'auto', light = false, xmas = false }) {
+export function createCity(canvas, { onTap, onLabels, onTravel, calm = false, quality = 'auto', light = false, xmas = false }) {
   const R = new T.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', alpha: false });
   R.outputColorSpace = T.LinearSRGBColorSpace; R.info.autoReset = true;
   const scene = new T.Scene(), cam = new T.PerspectiveCamera(28, 1, 3, 9000), mir = new T.PerspectiveCamera();
@@ -277,17 +277,30 @@ export function createCity(canvas, { onTap, onLabels, calm = false, quality = 'a
   function resize() {
     W = canvas.clientWidth || 1; H = canvas.clientHeight || 1; const mx = low ? 1 : Math.min(devicePixelRatio || 1, W < 700 ? 1.6 : 1.5); pr = Math.min(mx, 2100 / W); const w = Math.round(W * pr), h = Math.round(H * pr);
     R.setPixelRatio(1); R.setSize(w, h, false); rtS.samples = low ? 2 : 4; rtS.setSize(w, h); rtM.setSize(w >> (low ? 2 : 1), h >> (low ? 2 : 1)); const f = 4; b1.setSize(w / f | 0, h / f | 0); b2.setSize(w / f | 0, h / f | 0); c1.setSize(w / 14 | 0, h / 14 | 0); c2.setSize(w / 14 | 0, h / 14 | 0);
-    cam.aspect = W / H; fit = cam.aspect > 1.35 ? 1 : Math.pow(1.35 / cam.aspect, .5); HOME.pol = cam.aspect < .8 ? .98 : 1.1; HOME.y = cam.aspect < .8 ? 0 : 6; U.uFD.value = lerp(.22, .72, U.uNight.value) / Math.pow(fit, 1.6); cam.updateProjectionMatrix(); U.uPx.value = h / (2 * Math.tan(cam.fov * Math.PI / 360)); if (!where && !fol) place(HOME); dirty = 3;
+    cam.aspect = W / H; fit = cam.aspect > 1.35 ? 1 : Math.pow(1.35 / cam.aspect, .5); HOME.pol = cam.aspect < .8 ? .98 : 1.1; HOME.y = cam.aspect < .8 ? 0 : 6; U.uFD.value = lerp(.22, .72, U.uNight.value) / Math.pow(fit, 1.6); cam.updateProjectionMatrix(); U.uPx.value = h / (2 * Math.tan(cam.fov * Math.PI / 360)); if (!where && !fol && !roam) place(HOME); dirty = 3;
   }
   let dirty = 3, tris = 0;
 
-  /* pointer: drag to turn, pinch or wheel to come closer, tap to visit */
-  const P = new Map(); let moved = 0, pinch = 0, downAt = 0;
-  canvas.addEventListener('pointerdown', e => { P.set(e.pointerId, [e.clientX, e.clientY]); moved = 0; downAt = performance.now(); idle = 0; try { canvas.setPointerCapture(e.pointerId); } catch {} });
-  canvas.addEventListener('pointermove', e => { const p = P.get(e.pointerId); if (!p) return; const dx = e.clientX - p[0], dy = e.clientY - p[1]; p[0] = e.clientX; p[1] = e.clientY; moved += Math.abs(dx) + Math.abs(dy); idle = 0; if (P.size === 1) { if (moved > 6) { G.az -= dx * .0045; G.pol = clamp(G.pol - dy * .003, .3, 1.42); } } else { const q = [...P.values()], d = Math.hypot(q[0][0] - q[1][0], q[0][1] - q[1][1]); if (pinch) G.d = clamp(G.d * pinch / d, 34, 460 * fit); pinch = d; } });
-  const up = e => { const had = P.delete(e.pointerId); if (P.size < 2) pinch = 0; if (e.type === 'pointerup' && had && moved < 9 && performance.now() - downAt < 600) { const c = hitCat(e.clientX, e.clientY), id = c || hit(e.clientX, e.clientY), f = !c && hitFind(e.clientX, e.clientY); if (f) onTap('find:' + f); else if (id) onTap(id); } };
+  /* pointer: like a map. One finger or the mouse travels, two fingers or the right button turn, pinch or wheel comes closer, a tap visits */
+  const P = new Map(); let moved = 0, pinch = null, downAt = 0, turning = false, roam = false;
+  // whoever travels has left the place, or the friend, he was looking at
+  const leave = () => { const was = fol || where; roam = true; if (fol || (where && Math.hypot(G.x - DISTRICTS[where].x, G.z - DISTRICTS[where].z) > DISTRICTS[where].r * (W < 700 ? .4 : 1) + 6)) { fol = null; where = null; } if (was && !where) onTravel && onTravel(); };
+  const go = (x, z, soft) => { const r = Math.hypot(x, z), far = coast(Math.atan2(z, x)) + 2; if (r > far) { x *= far / r; z *= far / r; } if (!soft) { S.x += x - G.x; S.z += z - G.z; } G.x = x; G.z = z; G.y = Math.max(height(x, z), 0) + clamp(G.d * .02, 1.5, 6); G.d = Math.max(G.d, 34); leave(); };
+  const slide = (dx, dy, soft) => { const u = 2 * G.d * Math.tan(cam.fov * Math.PI / 360) / H, v = u / Math.max(Math.cos(S.pol), .42), c = Math.cos(S.az), n = Math.sin(S.az); go(G.x - c * dx * u - n * dy * v, G.z + n * dx * u - c * dy * v, soft); };
+  const spin = (dx, dy) => { G.az -= dx * .0045; G.pol = clamp(G.pol - dy * .003, .3, 1.42); };
+  // closer, toward the place under the pointer
+  const zoom = (f, cx, cy) => { const d = clamp(G.d * f, fol ? 8 : 34, 460 * fit), k = 1 - d / G.d; if (!fol && k > 0) { const b = canvas.getBoundingClientRect(), n = v3.set((cx - b.left) / b.width * 2 - 1, 1 - (cy - b.top) / b.height * 2, .5).unproject(cam).sub(cam.position).normalize(), t = (G.y - cam.position.y) / n.y; if (n.y < -.05) { const x = cam.position.x + n.x * t, z = cam.position.z + n.z * t; G.d = d; go(G.x + (x - G.x) * k, G.z + (z - G.z) * k, true); return; } } G.d = d; };
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+  canvas.addEventListener('pointerdown', e => { if (!P.size) moved = 0; P.set(e.pointerId, [e.clientX, e.clientY]); if (P.size > 1) moved = 99; pinch = null; turning = e.button > 0 || e.shiftKey || e.ctrlKey; downAt = performance.now(); idle = 0; try { canvas.setPointerCapture(e.pointerId); } catch {} });
+  canvas.addEventListener('pointermove', e => {
+    const p = P.get(e.pointerId); if (!p) return; const dx = e.clientX - p[0], dy = e.clientY - p[1]; p[0] = e.clientX; p[1] = e.clientY; moved += Math.abs(dx) + Math.abs(dy); idle = 0;
+    if (P.size === 1) { if (moved > 9) { canvas.classList.add('drag'); turning ? spin(dx, dy) : slide(dx, dy); } return; }
+    const [a, b] = [...P.values()], q = { d: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, t: Math.atan2(b[1] - a[1], b[0] - a[0]), x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2 };
+    if (pinch) { const w = Math.atan2(Math.sin(q.t - pinch.t), Math.cos(q.t - pinch.t)); spin(q.x - pinch.x, q.y - pinch.y); G.az += w; zoom(pinch.d / q.d, q.x, q.y); } pinch = q;
+  });
+  const up = e => { const had = P.delete(e.pointerId); pinch = null; if (!P.size) canvas.classList.remove('drag'); if (e.type === 'pointerup' && had && !turning && moved <= 9 && performance.now() - downAt < 600) { const c = hitCat(e.clientX, e.clientY), id = c || hit(e.clientX, e.clientY), f = !c && hitFind(e.clientX, e.clientY); if (f) onTap('find:' + f); else if (id) onTap(id); } };
   canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
-  canvas.addEventListener('wheel', e => { e.preventDefault(); idle = 0; G.d = clamp(G.d * Math.exp(e.deltaY * .001), fol ? 8 : 34, 460 * fit); }, { passive: false });
+  canvas.addEventListener('wheel', e => { e.preventDefault(); idle = 0; zoom(Math.exp(clamp(e.deltaY * (e.deltaMode ? 30 : 1), -240, 240) * .001), e.clientX, e.clientY); }, { passive: false });
 
   /* ---------- shadows: drawn once, again only when the sun has moved ---------- */
   const SHN = quality === 'low' ? 1024 : 2048, rtH = new T.WebGLRenderTarget(SHN, SHN, { minFilter: T.NearestFilter, magFilter: T.NearestFilter }); rtH.depthTexture = new T.DepthTexture(SHN, SHN, T.UnsignedIntType); rtH.depthTexture.minFilter = rtH.depthTexture.magFilter = T.NearestFilter;
@@ -310,7 +323,7 @@ export function createCity(canvas, { onTap, onLabels, calm = false, quality = 'a
   const v3 = new T.Vector3(), pos = new T.Vector3(), tgt = new T.Vector3(); let last = 0, tAll = 0, frames = 0, acc = 0, visited = false;
   function step(dt) {
     tAll += dt; U.uT.value = tAll; idle += dt;
-    if (!calm && idle > 6 && !where) G.az += dt * .012; else if (!calm && idle > 8 && where) G.az += dt * .006;
+    if (!calm && idle > 6 && !where && !roam) G.az += dt * .012; else if (!calm && idle > 8 && where) G.az += dt * .006;
     const k = 1 - Math.exp(-dt * (where ? 2.1 : 1.8)); for (const q of ['x', 'y', 'z', 'az', 'pol', 'd']) S[q] += (G[q] - S[q]) * (calm ? 1 : k); shift += (shiftG - shift) * (calm ? 1 : k);
     for (const q of ['snow', 'rain', 'cloud', 'wet']) wx[q] += (wxG[q] - wx[q]) * (1 - Math.exp(-dt * .9)); U.uSnow.value = wx.snow; U.uCloud.value = wx.cloud; U.uWet.value = wx.wet; snow.visible = wx.snow > .1 && wxG.fall !== 0; rain.visible = wx.rain > .1; tone();
     asleep += (sleepG - asleep) * (1 - Math.exp(-dt * .8)); U.uLit.value = 1 - asleep; pOut.uniforms.uDim.value = asleep * .35;
@@ -359,7 +372,9 @@ export function createCity(canvas, { onTap, onLabels, calm = false, quality = 'a
     start() { requestAnimationFrame(t => { last = t; tick(t); }); },
     still(t = 0, dt = .016) { resize(); Object.assign(S, G); shift = shiftG; Object.assign(wx, wxG); for (let i = 0; i < 3; i++) step(dt); for (const q in lamp) lamp[q].u.uOn.value = lamp[q].on; brU.uOn.value = lamp.bubu.on && lamp.dudu.on ? 1 : 0; tAll += t; step(dt); draw(); labels(); },
     fly(id) { fol = null; where = id; const d = DISTRICTS[id]; idle = 0; place({ x: d.x, z: d.z, ...d.view }); },
-    home() { fol = null; where = null; idle = 0; place(HOME); },
+    /* the arrow keys and the small buttons */
+    nudge(dx, dy, turn = 0, f = 1) { idle = 0; if (turn) G.az += turn; if (f !== 1) { const b = canvas.getBoundingClientRect(); zoom(f, b.left + b.width / 2, b.top + b.height / 2); } if (dx || dy) slide(dx, dy, true); }, eye: () => ({ x: G.x, z: G.z, d: G.d, az: G.az, pol: G.pol }),
+    home() { roam = false; fol = null; where = null; idle = 0; place(HOME); },
     where: () => where, finds: () => finds.map(f => ({ id: f.id, d: f.d })),
     map: () => art.albedo, shore: n => Array.from({ length: n }, (_, i) => { const a = i / n * TAU, r = coast(a) - .5; return [Math.cos(a) * r, Math.sin(a) * r]; }), river: () => Array.from({ length: 60 }, (_, i) => { const z = -62 + i * 2.8; return [riverX(z), z]; }),
     got(ids) { finds.forEach(f => { f.got = ids.includes(f.id); }); },

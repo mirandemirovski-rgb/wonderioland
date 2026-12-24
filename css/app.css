@@ -230,3 +230,10 @@ body:has(#backstage) #toast{z-index:720}
 @media(max-width:759px){#backstage nav{grid-template-columns:none!important;grid-auto-flow:column;grid-auto-columns:minmax(max-content,1fr);overflow-x:auto;scrollbar-width:none}#backstage nav button{padding:6px 11px!important}.ideas{grid-template-columns:1fr}.mbig{height:50vh}}
 
 #brand{touch-action:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+#city{cursor:grab;touch-action:none}#city.drag{cursor:grabbing}
+#steer{position:fixed;right:22px;top:92px;z-index:5;display:none;flex-direction:column;padding:4px;border-radius:26px;background:#151022b8}
+@media(hover:hover) and (pointer:fine){#steer{display:flex}}@media(max-height:560px){#steer{display:none}}
+body.st #steer,body:has(.sup) #steer,body.st .tip,body:has(#backstage) .tip,body:has(.sup) .tip{visibility:hidden}
+.tip{position:fixed;left:50%;top:24%;translate:-50% 0;z-index:6;pointer-events:none;display:flex;align-items:center;gap:14px;padding:12px 22px 12px 16px;border-radius:22px;background:#151022e0;color:#fff6ea;width:max-content;max-width:calc(100vw - 32px);animation:tipin .5s both}.tip.bye{opacity:0;transition:opacity .5s}.tip b{display:block;font-size:17px}.tip span{font-size:15px;opacity:.86}.tip p{margin:0;line-height:1.35}
+.tip svg{width:34px;height:34px;flex:none;animation:tiphand 2.2s ease-in-out infinite}@keyframes tiphand{0%,100%{transform:translateX(-7px)}50%{transform:translateX(9px)}}@keyframes tipin{from{opacity:0}}
+@media(prefers-reduced-motion:reduce){.tip,.tip svg{animation:none}}
