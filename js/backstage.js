@@ -4,6 +4,8 @@ import { $, $$, el, esc, athens, dayNo, today, niceDate, copy, toast, DATA, ownL
 import { QUESTIONS } from './content.js';
 import { more } from './backstage-more.js';
 import { guide } from './guide.js';
+import { LIST } from './surprise-list.js';
+import { isInk, unpack, perform } from './ink.js';
 
 const api = () => (window.METRO && window.METRO.api) || '', KEY = 'backstage.word';
 let word = '', D = null;
@@ -70,9 +72,9 @@ export async function backstage(onLeave) {
   $('[data-out]', n).onclick = quit; n.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); if (edit) { edit = null; draw(); } else quit(); } });
 
   const door = msg => {
-    N.hidden = true; B.innerHTML = `<form class="gate"><h2>Your private word</h2><p>His word does not open this room.</p><label class="f">Private word<input type="password" autocomplete="off" required></label><label class="ck"><input type="checkbox"> Stay open on this device. Only on your own phone or laptop.</label><button class="btn">Open</button><p role="alert">${esc(msg || '')}</p></form>`;
+    N.hidden = true; B.innerHTML = `<form class="gate"><h2>Your private word</h2><p>His word does not open this room.</p><label class="f">Private word<input type="password" autocomplete="off" required></label><label class="ck"><input type="checkbox"> This is my own device. It stays open, and a small key appears next to the clock.</label><button class="btn">Open</button><p role="alert">${esc(msg || '')}</p></form>`;
     const f = $('form', B); $('input', f).focus();
-    f.onsubmit = async e => { e.preventDefault(); word = $('input', f).value.trim(); const b = $('.btn', f); b.disabled = true; b.textContent = 'Opening…'; const r = await ask('look'); if (r.error) { word = ''; return door(why(r)); } remember($('[type=checkbox]', f).checked); D = r; draw(); };
+    f.onsubmit = async e => { e.preventDefault(); word = $('input', f).value.trim(); const b = $('.btn', f); b.disabled = true; b.textContent = 'Opening…'; const r = await ask('look'); if (r.error) { word = ''; return door(why(r)); } const own = $('[type=checkbox]', f).checked; remember(own); if (own) { store.set('guest', true); window.metro?.owner?.(); } D = r; draw(); };
   };
   const load = async () => { const r = await ask('look'); if (r.error) { if (['word', 'wait', 'no word yet', 'same word'].includes(r.error)) { forget(); door(why(r)); } else { B.innerHTML = `<p class="empty">${esc(why(r))}</p><button class="btn" type="button" data-again>Try again</button>`; } return false; } D = r; return true; };
   /* every change goes to the sheet first; the page shows it only when the sheet said yes */
@@ -87,11 +89,12 @@ export async function backstage(onLeave) {
     surprise: M.surprises, loves: M.loves,
     today() {
       const w = D.now, on = /^(on|yes|1|true)$/i.test(w.light || ''), k = dayNo(), mine = D.lists.Answers.find(a => a.date === keyOf(k)), his = D.sent.find(m => m.type === 'answer' && m.time.startsWith(keyOf(k)) && m.text.startsWith(qOf(k)));
-      const msg = m => { if (m === his && !mine) return 'He answered today’s question. Write yours, then his opens.'; if (m.type === 'lamp') return m.text === 'off' ? 'Turned his lamp off' : 'Turned his lamp on'; if (m.type === 'heart') return 'Kept something he likes'; if (m.type === 'hug') return 'He needed a hug'; return m.text; };
+      const msg = m => { if (m === his && !mine) return 'He answered today’s question. Write yours, then his opens.'; if (m.type === 'lamp') return m.text === 'off' ? 'Turned his lamp off' : 'Turned his lamp on'; if (m.type === 'heart') return 'Kept something he likes'; if (m.type === 'hug') return 'He needed a hug'; if (isInk(m.text)) return 'He sent you a drawing'; return m.text; };
+      const show = m => isInk(m.text) ? `<button class="btn g" type="button" data-ink="${D.sent.indexOf(m)}">See it draw itself</button>` : esc(msg(m)).replace(/https?:\/\/[^\s<]+/g, u => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
       B.innerHTML = `<div class="two"><section class="card"><h2>Your light</h2><p>He sees it in “Two Windows”.</p><button class="sw" type="button" role="switch" aria-checked="${on}" data-light>${on ? 'Your light is on' : 'Your light is off'}</button>
           <form data-now><label class="f">Colour<input type="color" name="colour" value="${/^#[0-9a-f]{6}$/i.test(w.colour) ? w.colour : '#ff9db0'}"></label><label class="f">A line for him<input name="line" maxlength="300" value="${esc(w.line)}"></label><label class="f">The song you are hearing<input name="song" maxlength="200" value="${esc(w.song)}"></label><button class="btn">Save</button></form></section>
         <section class="card"><h2>Question of the day</h2><p class="q">${esc(qOf(k))}</p>${mine ? `<p><b>You</b><br>${esc(mine.text)}</p>${his ? `<p><b>He</b><br>${esc(his.text.slice(qOf(k).length).replace(/^\s*→\s*/, ''))}</p>` : '<p class="note">He has not answered yet.</p>'}` : `<form data-answer><label class="f">Your answer<textarea name="text" required maxlength="2000"></textarea></label><button class="btn">Send it</button></form>`}</section></div>
-        <section class="card"><h2>What he sent</h2>${D.sent.length ? `<ul class="log">${D.sent.slice(0, 40).map(m => `<li><time>${esc(when(m.time))}</time><b>${esc(SENT[m.type] || m.type)}</b><span>${esc(msg(m))}</span></li>`).join('')}</ul>${D.full ? '<p>The “From Bubu” tab is full. Delete old lines in the sheet.</p>' : ''}` : '<p class="empty">Nothing yet. His hugs, answers and lights appear here.</p>'}</section>`;
+        <section class="card"><h2>What he sent</h2>${D.sent.length ? `<ul class="log">${D.sent.slice(0, 40).map(m => `<li><time>${esc(when(m.time))}</time><b>${esc(SENT[m.type] || m.type)}</b><span>${show(m)}</span></li>`).join('')}</ul>${D.full ? '<p>The “From Bubu” tab is full. Delete old lines in the sheet.</p>' : ''}` : '<p class="empty">Nothing yet. His hugs, answers and lights appear here.</p>'}</section>`;
     },
     write() {
       const [name, help, cols, ex] = LISTS[list], L = D.lists[list], add = list !== 'Comic', open = list === 'Wishes' && L.some(r => !r.done);
@@ -102,7 +105,7 @@ export async function backstage(onLeave) {
     },
     pictures() {
       const A = Object.keys(ALBUM).filter(a => a !== 'comic' || D.albums.comic);
-      B.innerHTML = `<div class="chips slide">${A.map(a => `<button class="chip" type="button" data-album="${a}" aria-pressed="${a === album}">${ALBUM[a]} ${D.albums[a] ? D.albums[a][hidden ? 'hidden' : 'shown'] + (hidden ? 0 : D.albums[a].waiting) : 0}</button>`).join('')}</div><label class="ck"><input type="checkbox" data-hidden ${hidden ? 'checked' : ''}> Show the hidden ones</label><div class="row" style="margin-top:8px"><button class="btn g" type="button" data-some>${some ? 'Stop choosing' : 'Choose several'}</button>${some ? '<button class="btn" type="button" data-them disabled>Tap the pictures</button>' : ''}</div><div class="pics" aria-busy="true"><p class="empty">Loading…</p></div>`; grid();
+      B.innerHTML = `<div class="chips slide">${A.map(a => `<button class="chip" type="button" data-album="${a}" aria-pressed="${a === album}">${ALBUM[a]} ${D.albums[a] ? D.albums[a][hidden ? 'hidden' : 'shown'] + (hidden ? 0 : D.albums[a].waiting) : 0}</button>`).join('')}</div><label class="ck"><input type="checkbox" data-hidden ${hidden ? 'checked' : ''}> Show the hidden ones</label><div class="row" style="margin-top:8px"><button class="btn g" type="button" data-some>${some ? 'Stop choosing' : 'Choose several'}</button><button class="btn g" type="button" data-allfx>All picture effects</button>${some ? '<button class="btn" type="button" data-them disabled>Tap the pictures</button>' : ''}</div><div class="pics" aria-busy="true"><p class="empty">Loading…</p></div>`; grid();
     },
     checks() {
       const c = (ok, yes, no) => `<li class="${ok ? 'ok' : 'no'}"><b>${ok ? 'Good' : 'To do'}</b><span>${ok ? yes : no}</span></li>`, shown = Object.values(D.albums).reduce((s, a) => s + a.shown, 0), L = D.lists;
@@ -129,12 +132,12 @@ export async function backstage(onLeave) {
     if (r.all > 40) g.append(el(`<div class="row more">${from ? '<button class="btn g" type="button" data-pg="-1">Newer</button>' : ''}<span>${from + 1} to ${Math.min(r.all, from + 40)} of ${r.all}</span>${from + 40 < r.all ? '<button class="btn g" type="button" data-pg="1">Older</button>' : ''}</div>`));
   }
   function sheet(p) {
-    const s = el(`<div class="psheet" role="dialog" aria-label="Picture"><form class="card"><img alt="${esc(p.caption || p.file)}"><p class="note">${esc([p.folder, p.file].filter(Boolean).join(' / '))}</p><label class="f">Caption<input name="caption" maxlength="300" value="${esc(p.caption)}"></label><label class="f">Story<textarea name="story" maxlength="4000">${esc(p.story)}</textarea></label><label class="f">Day<input type="date" name="date" value="${esc(p.date)}"></label>${['us', 'rio', 'paris'].includes(p.album) ? M.placeField(p.place) : ''}<label class="ck"><input type="checkbox" name="star" ${p.star ? 'checked' : ''}> One of the best</label><div class="row"><button class="btn">Save</button><button class="btn g" type="button" data-h>${p.hide ? 'Show it to him' : 'Hide it'}</button><button class="btn g" type="button" data-c>Close</button></div></form></div>`), f = $('form', s);
+    const s = el(`<div class="psheet" role="dialog" aria-label="Picture"><form class="card"><img alt="${esc(p.caption || p.file)}"><p class="note">${esc([p.folder, p.file].filter(Boolean).join(' / '))}</p><label class="f">Caption<input name="caption" maxlength="300" value="${esc(p.caption)}"></label><label class="f">Story<textarea name="story" maxlength="4000">${esc(p.story)}</textarea></label><label class="f">Day<input type="date" name="date" value="${esc(p.date)}"></label>${['us', 'rio', 'paris'].includes(p.album) ? M.placeField(p.place) : ''}<label class="ck"><input type="checkbox" name="star" ${p.star ? 'checked' : ''}> One of the best</label><div class="row"><button class="btn">Save</button><button class="btn g" type="button" data-h>${p.hide ? 'Show it to him' : 'Hide it'}</button><button class="btn g" type="button" data-c>Close</button></div>${p.hide || p.album === 'comic' ? '' : `<h3>Show it to him with an effect</h3><p class="note">Tap one. You add your words, see it first, and send it now or on a day.</p><div class="fxs">${LIST.filter(x => x[7] === 'photo').map(x => `<button type="button" data-fx="${x[0]}"><b>${esc(x[1])}</b><span>${esc(x[2])}</span></button>`).join('')}</div>`}</form></div>`), f = $('form', s);
     src(p).then(u => $('img', s).src = u).catch(() => $('img', s).classList.add('missing')); n.append(s); $('.btn:not(.g)', s).focus({ preventScroll: true });
     const save = async (row, ok) => { if (!await send('mark', { id: p.id, row }, ok)) return; if ('hide' in row) { const a = D.albums[p.album]; a.hidden += row.hide ? 1 : -1; a.shown += row.hide ? -1 : 1; } Object.assign(p, row); s.remove(); draw(true); };
     const place = f.elements.place ? M.placeForm(f, p.place) : async () => undefined;
     f.onsubmit = async e => { e.preventDefault(); const q = await place(); if (q === null) return; save({ ...(q === undefined ? {} : { place: q }), caption: f.caption.value.trim(), story: f.story.value.trim(), date: f.date.value, star: f.star.checked }, 'Saved'); };
-    s.onclick = e => { if (e.target === s || e.target.closest('[data-c]')) s.remove(); if (e.target.closest('[data-h]')) save({ hide: !p.hide }, p.hide ? 'He can see it again' : 'Hidden from him'); };
+    s.onclick = e => { const fx = e.target.closest('[data-fx]'); if (fx) { s.remove(); return M.compose(fx.dataset.fx, { extra: p.id, album: p.album }); } if (e.target === s || e.target.closest('[data-c]')) s.remove(); if (e.target.closest('[data-h]')) save({ hide: !p.hide }, p.hide ? 'He can see it again' : 'Hidden from him'); };
     s.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); s.remove(); } });
   }
 
@@ -153,7 +156,7 @@ export async function backstage(onLeave) {
   B.onchange = e => { if (e.target.matches('[data-hidden]')) { hidden = e.target.checked; from = 0; draw(); } };
   B.oninput = e => M.input(e);
   B.onclick = async e => {
-    const q = s => e.target.closest(s); let t; M.click(e);
+    const q = s => e.target.closest(s); let t; if (q('[data-allfx]')) { M.shelfOf('f'); tab = 'surprise'; some = null; return draw(); } M.click(e);
     if (q('[data-some]')) { some = some ? null : new Map(); draw(true); }
     if (q('[data-them]')) M.several([...some.values()], () => { some = null; draw(true); });
     if (q('[data-light]')) { const on = q('[data-light]').getAttribute('aria-checked') === 'true'; if (await send('now', { row: { light: on ? 'off' : 'on' } }, on ? 'Your light is off' : 'He sees your light')) draw(true); }
@@ -165,7 +168,8 @@ export async function backstage(onLeave) {
     if (t = q('[data-del]')) { const was = D.lists[list].find(r => r.line === +t.dataset.del), tb = list; if (await send('remove', { tab: tb, line: was.line, was })) { draw(true); const { line, ...row } = was; toast('Removed', async () => { if (await send('add', { tab: tb, row }, 'It is back')) draw(true); }); } }
     if (q('[data-copyw]')) copy('Ideas for WondeRioLand:\n' + D.lists.Wishes.filter(r => !r.done).map(r => '- ' + r.text).join('\n'));
     if (t = q('[data-do]')) { const k = t.dataset.do; said = k === 'find' ? 'Looking. This can take one minute.' : 'One moment.'; $('.said', B).textContent = said; const r = k === 'fresh' ? { said: 'Checked again.' } : await send(k); said = r ? r.said || 'His door is open.' : ''; if (await load() && tab === 'checks') draw(true); }
-    if (t = q('[data-guest]')) { const on = !store.get('guest', false); store.set('guest', on); t.setAttribute('aria-checked', on); toast(on ? 'What you tap here does not count as his' : 'What is tapped here counts as his'); }
+    if (t = q('[data-ink]')) { const s = el('<div class="psheet" role="dialog" aria-label="His drawing"><div class="card"><canvas style="width:100%;border-radius:14px"></canvas><div class="row"><button class="btn" type="button" data-r>Again</button><button class="btn g" type="button" data-c>Close</button></div></div></div>'), d = unpack(D.sent[+t.dataset.ink].text); n.append(s); let off = perform($('canvas', s), d); s.onclick = e => { if (e.target === s || e.target.closest('[data-c]')) { off(); s.remove(); } if (e.target.closest('[data-r]')) { off(); off = perform($('canvas', s), d); } }; }
+    if (t = q('[data-guest]')) { const on = !store.get('guest', false); store.set('guest', on); window.metro?.owner?.(); t.setAttribute('aria-checked', on); toast(on ? 'What you tap here does not count as his' : 'What is tapped here counts as his'); }
     if (q('[data-forget]')) { forget(); D = null; quit(); toast('The word is forgotten on this device'); }
     if (q('[data-again]')) { B.innerHTML = '<p class="empty">Opening…</p>'; if (await load()) draw(); }
   };

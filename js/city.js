@@ -206,7 +206,16 @@ export function createCity(canvas, { onTap, onLabels, calm = false, quality = 'a
   const along = (w, u) => { u = ((u % w.len) + w.len) % w.len; let a = 0, b = w.q.length; while (b - a > 1) { const m = (a + b) >> 1; if (w.d[m] <= u) a = m; else b = m; } const p = w.q[a], q = w.q[(a + 1) % w.q.length], t = (u - w.d[a]) / (w.d[a + 1] - w.d[a] || 1); return [lerp(p[0], q[0], t), lerp(p[1], q[1], t)]; };
   for (let i = 0; i < 70; i++) { const k = i % 3; tp.push({ k, u: rnd() * WAY[k].len, v: (i % 2 ? 1 : -1) * rr(.5, 1.1) }); traf.push([0, .5, 0, 1, .72, .42, 1.9]); }
   const traffic = mkPts(traf);
-  const pets = createLiving({ mk, mat, scene, deck, along, WAY, cars, spots: SPOTS, noMirror, calm });
+  /* how high something stands at each place, so nobody sits inside a tree and the camera can find a free view */
+  const TN = 400, TS = .6, tops = new Float32Array(TN * TN).fill(-9), cellOf = v => clamp(Math.floor(v / TS + TN / 2), 0, TN - 1);
+  for (const m of [cityMesh, greens]) { const A = m.geometry.attributes.position.array, I = m.geometry.index.array; for (let i = 0; i < I.length; i += 3) { const a = I[i] * 3, b = I[i + 1] * 3, c = I[i + 2] * 3, y = Math.max(A[a + 1], A[b + 1], A[c + 1]), x1 = cellOf(Math.max(A[a], A[b], A[c])), z1 = cellOf(Math.max(A[a + 2], A[b + 2], A[c + 2])), x0 = cellOf(Math.min(A[a], A[b], A[c])), z0 = cellOf(Math.min(A[a + 2], A[b + 2], A[c + 2])); if (x1 - x0 > 30 || z1 - z0 > 30) continue; for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) if (tops[z * TN + x] < y) tops[z * TN + x] = y; } }
+  const topAt = (x, z) => tops[cellOf(z) * TN + cellOf(x)];
+  const roomy = (x, z, r = .7) => { const y = deck(x, z) + .45; for (const [a, b] of [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]]) if (topAt(x + a, z + b) > y) return false; return true; };
+  /* how much of the line from him to the camera is free (1 = all of it) */
+  const free = (x, y, z, az, pol, d) => { const sp = Math.sin(pol); for (let q = 1.2; q < d; q += .5) { const X = x + Math.sin(az) * sp * q, Z = z + Math.cos(az) * sp * q, Y = y + Math.cos(pol) * q; if (Math.max(topAt(X, Z), height(X, Z)) > Y - .25) return q / d; } return 1; };
+  const bestView = (c, az, d) => { let best = null, bs = -9; for (const pol of [1.16, 1, .84, .66, .45]) for (let i = 0; i < 16; i++) { const a = az + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * TAU / 16, f = free((c.mid || c.g.position).x, c.g.position.y + .6, (c.mid || c.g.position).z, a, pol, d + .8), s = f * 3 - Math.ceil(i / 2) * .14 - (1.16 - pol) * .9 + (f === 1 ? 1.4 : 0); if (s > bs) { bs = s; best = [a, pol]; } } return best; };
+  let lookT = 0, wasMid = false;
+  const pets = createLiving({ roomy, open: (x, y, z, az) => [1.16, 1, .84].some(p => free(x, y + .6, z, az, p, 16) === 1), mk, mat, scene, deck, along, WAY, cars, spots: SPOTS, noMirror, calm });
   // a small sparkle over everything that is not found yet
   const spark = finds.map(f => [f.x, f.y + 3.1, f.z, 1, .92, .6, 4.4]), sparkG = new T.BufferGeometry(); sparkG.setAttribute('position', new T.Float32BufferAttribute(spark.flatMap(p => p.slice(0, 3)), 3)); sparkG.setAttribute('k', new T.Float32BufferAttribute(spark.map((_, i) => i * .37), 1));
   const sparkA = new Float32Array(finds.length).fill(1); sparkG.setAttribute('on', new T.BufferAttribute(sparkA, 1));
@@ -237,7 +246,7 @@ export function createCity(canvas, { onTap, onLabels, calm = false, quality = 'a
   const ray = new T.Raycaster();
   function hit(cx, cy) { const b = canvas.getBoundingClientRect(); ray.setFromCamera(new T.Vector2((cx - b.left) / b.width * 2 - 1, 1 - (cy - b.top) / b.height * 2), cam); const t = ray.intersectObjects([hBea, ...hits])[0]; return t && t.object.userData.id; }
   /* the cats are small and they move, so a finger may miss them by a little. When they are far, their real size counts */
-  function hitCat(cx, cy) { const b = canvas.getBoundingClientRect(); for (const id of ['rio', 'paris']) { const c = pets[id], r = c.r * 2.1; v3.copy(c.g.position); v3.y += c.r * 1.5; const d = v3.distanceTo(cam.position); v3.project(cam); if (v3.z > 1 || c.k < .4) continue; const px = r * b.height / (2 * Math.tan(cam.fov * Math.PI / 360) * d); if (Math.hypot((v3.x * .5 + .5) * b.width + b.left - cx, (.5 - v3.y * .5) * b.height + b.top - cy) < Math.max(px, id === 'rio' || near() ? 24 : 0)) return id; } return null; }
+  function hitCat(cx, cy) { const b = canvas.getBoundingClientRect(); for (const id of ['rio', 'paris', 'bubu', 'dudu']) { const c = pets[id], r = c.r * 2.1; v3.copy(c.g.position); v3.y += c.r * 1.5; const d = v3.distanceTo(cam.position); v3.project(cam); if (v3.z > 1 || c.k < .4) continue; const px = r * b.height / (2 * Math.tan(cam.fov * Math.PI / 360) * d); if (Math.hypot((v3.x * .5 + .5) * b.width + b.left - cx, (.5 - v3.y * .5) * b.height + b.top - cy) < Math.max(px, near() || id !== 'paris' ? 24 : 0)) return id; } return null; }
   /* a discovery can be tapped when the camera is near enough: a finger is wider than a teacup */
   const near = () => S.d < 175 * fit;
   function hitFind(cx, cy) { if (!near()) return null; const b = canvas.getBoundingClientRect(); let best = null, bd = 34; for (const f of finds) { v3.set(f.x, f.y + 1.3, f.z); if (v3.distanceTo(cam.position) > 230) continue; v3.project(cam); if (v3.z > 1) continue; const d = Math.hypot((v3.x * .5 + .5) * b.width + b.left - cx, (.5 - v3.y * .5) * b.height + b.top - cy); if (d < bd) { bd = d; best = f.id; } } return best; }
@@ -278,7 +287,7 @@ export function createCity(canvas, { onTap, onLabels, calm = false, quality = 'a
   canvas.addEventListener('pointermove', e => { const p = P.get(e.pointerId); if (!p) return; const dx = e.clientX - p[0], dy = e.clientY - p[1]; p[0] = e.clientX; p[1] = e.clientY; moved += Math.abs(dx) + Math.abs(dy); idle = 0; if (P.size === 1) { if (moved > 6) { G.az -= dx * .0045; G.pol = clamp(G.pol - dy * .003, .3, 1.42); } } else { const q = [...P.values()], d = Math.hypot(q[0][0] - q[1][0], q[0][1] - q[1][1]); if (pinch) G.d = clamp(G.d * pinch / d, 34, 460 * fit); pinch = d; } });
   const up = e => { const had = P.delete(e.pointerId); if (P.size < 2) pinch = 0; if (e.type === 'pointerup' && had && moved < 9 && performance.now() - downAt < 600) { const c = hitCat(e.clientX, e.clientY), id = c || hit(e.clientX, e.clientY), f = !c && hitFind(e.clientX, e.clientY); if (f) onTap('find:' + f); else if (id) onTap(id); } };
   canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
-  canvas.addEventListener('wheel', e => { e.preventDefault(); idle = 0; G.d = clamp(G.d * Math.exp(e.deltaY * .001), 34, 460 * fit); }, { passive: false });
+  canvas.addEventListener('wheel', e => { e.preventDefault(); idle = 0; G.d = clamp(G.d * Math.exp(e.deltaY * .001), fol ? 8 : 34, 460 * fit); }, { passive: false });
 
   /* ---------- shadows: drawn once, again only when the sun has moved ---------- */
   const SHN = quality === 'low' ? 1024 : 2048, rtH = new T.WebGLRenderTarget(SHN, SHN, { minFilter: T.NearestFilter, magFilter: T.NearestFilter }); rtH.depthTexture = new T.DepthTexture(SHN, SHN, T.UnsignedIntType); rtH.depthTexture.minFilter = rtH.depthTexture.magFilter = T.NearestFilter;
@@ -319,7 +328,7 @@ export function createCity(canvas, { onTap, onLabels, calm = false, quality = 'a
     boats.forEach((b, i) => { const u = b.userData, bob = Math.sin(tt * 1.3 + i) * .06; if (u.canal) { const z = ((tt * u.v + u.o) % 34) + 92; b.position.set(riverX(88) - 10 + i * 9, -.62 + bob, z + 18); b.rotation.y = 0; } else { const a = u.a + tt * u.v; b.position.set(Math.cos(a) * u.r, (i < 2 ? -.4 : -.6) + bob, Math.sin(a) * u.r); b.rotation.y = -a + (u.v < 0 ? Math.PI : 0); } b.rotation.z = Math.sin(tt * .9 + i) * .03; });
     const tpA = traffic.geometry.attributes.position; tp.forEach((c, i) => { c.u += mt * c.v; const q = along(WAY[c.k], c.u); tpA.setXYZ(i, q[0] + Math.sin(i) * .6, deck(q[0], q[1]) + .75, q[1] + Math.cos(i * 3) * .6); }); tpA.needsUpdate = true;
     beam.rotation.y = tt * .35; pets.step(dt, tt);
-    if (fol) { const c = pets[fol]; G.x = c.g.position.x; G.z = c.g.position.z; G.y = c.g.position.y + c.r * 1.8; }
+    if (fol) { const c = pets[fol]; const m = c.mid || c.g.position; G.x = m.x; G.z = m.z; G.y = c.g.position.y + c.r * 1.8; lookT += dt; if (c.r < .8 && idle > 1.5 && lookT > .6) { lookT = 0; const turned = !!c.mid !== wasMid; wasMid = !!c.mid; if (turned || free(G.x, G.y - .4, G.z, G.az, G.pol, G.d) < 1) [G.az, G.pol] = bestView(c, turned && c.mid ? c.face + .25 : G.az, G.d); } }
     if (comet.t >= 0) { comet.t += dt / 3.4; const A = cometPts.geometry.attributes.position; for (let i = 0; i < 46; i++) { const u = clamp(comet.t * 1.12 - i * .0075, 0, 1); (comet.dir > 0 ? comet.curve : comet.rev).getPoint(u * u * (3 - 2 * u), v3); A.setXYZ(i, v3.x + Math.sin(i * 2 + tAll * 4) * i * .008, v3.y, v3.z); } A.needsUpdate = true; cometPts.visible = true; if (comet.t > 1.15) { comet.t = -1; cometPts.visible = false; comet.done && comet.done(); } }
     // camera
     const sp = Math.sin(S.pol); tgt.set(S.x, S.y, S.z); pos.set(S.x + Math.sin(S.az) * sp * S.d, Math.max(2.2, S.y + Math.cos(S.pol) * S.d), S.z + Math.cos(S.az) * sp * S.d); cam.position.copy(pos); cam.lookAt(tgt); if (Math.abs(shift) > .002) cam.setViewOffset(W, H, shift * W, 0, W, H); else if (cam.view) cam.clearViewOffset(); cam.updateMatrixWorld(); fallU.uC.value.copy(tgt);
@@ -336,7 +345,7 @@ export function createCity(canvas, { onTap, onLabels, calm = false, quality = 'a
     bl(b1, b2, 1, 0); bl(b2, b1, 0, 1); pCopy.uniforms.t.value = b1.texture; run(pCopy, c1); bl(c1, c2, 1, 0); bl(c2, c1, 0, 1);
     const o = pOut.uniforms; o.t.value = rtS.texture; o.b.value = b1.texture; o.c.value = c1.texture; o.px.value.set(1 / rtS.width * pr, 1 / rtS.height * pr); o.uTS.value = low ? 0 : (where ? .75 : .9); run(pOut, null);
   }
-  function labels() { if (!onLabels) return; const out = []; for (const id in DISTRICTS) { const d = DISTRICTS[id]; v3.set(d.x, d.top + 3, d.z).project(cam); out.push({ id, x: (v3.x * .5 + .5) * W, y: (.5 - v3.y * .5) * H, z: v3.z, on: !fol && v3.z < 1 && Math.abs(v3.x) < 1.05 && Math.abs(v3.y) < 1.05 }); } { const c = pets.rio; v3.copy(c.g.position); v3.y += c.r * 5.2; v3.project(cam); out.push({ id: 'rio', x: (v3.x * .5 + .5) * W, y: (.5 - v3.y * .5) * H, z: v3.z, on: c.k > .5 && !fol && v3.z < 1 && Math.abs(v3.x) < .97 && Math.abs(v3.y) < .97 }); } onLabels(out, where); }
+  function labels() { if (!onLabels) return; const out = []; for (const id in DISTRICTS) { const d = DISTRICTS[id]; v3.set(d.x, d.top + 3, d.z).project(cam); out.push({ id, x: (v3.x * .5 + .5) * W, y: (.5 - v3.y * .5) * H, z: v3.z, on: !fol && v3.z < 1 && Math.abs(v3.x) < 1.05 && Math.abs(v3.y) < 1.05 }); } for (const id of ['rio', 'bubu', 'dudu']) { const c = pets[id]; v3.copy(c.g.position); v3.y += c.r * 5.2; v3.project(cam); out.push({ id, x: (v3.x * .5 + .5) * W, y: (.5 - v3.y * .5) * H, z: v3.z, on: c.k > .5 && !fol && v3.z < 1 && Math.abs(v3.x) < .97 && Math.abs(v3.y) < .97 }); } onLabels(out, where); }
   function tick(now) {
     if (dead) return; requestAnimationFrame(tick); if (!active || document.hidden) { last = now; return; }
     const gap = now - last; if (slow && gap < 30) return; const dt = Math.min(.06, gap / 1000 || .016); last = now;
@@ -363,8 +372,9 @@ export function createCity(canvas, { onTap, onLabels, calm = false, quality = 'a
     sleep(v) { sleepG = v ? 1 : 0; pets.sleep(v); },
     beacon(i) { const b = i == null ? [0, -200, 0] : beaconSpots[i % beaconSpots.length]; beacon.position.set(b[0], b[1] - 4, b[2]); hBea.position.set(b[0], b[1] + 16, b[2]); hBea.updateMatrixWorld(); },
     night: () => U.uNight.value,
-    follow(id) { where = null; idle = 0; fol = id; const c = pets[id], big = c.r > 4; place({ x: c.g.position.x, y: c.g.position.y + c.r * 1.8, z: c.g.position.z, az: big ? S.az : c.g.rotation.y + .7, pol: big ? 1.3 : 1.2, d: big ? 150 : 24 + c.r * 11 }); }, following: () => fol,
+    follow(id) { where = null; idle = 0; fol = id; const c = pets[id], big = c.r > 4, near = c.r < .8, v = near && bestView(c, c.mid ? c.face + .25 : c.g.rotation.y + .4, 11 * Math.min(fit, 1.55)); place({ x: c.g.position.x, y: c.g.position.y + c.r * 1.8, z: c.g.position.z, az: big ? S.az : near ? v[0] : c.g.rotation.y + .7, pol: big ? 1.3 : near ? v[1] : 1.2, d: big ? 150 : near ? 11 : 24 + c.r * 11 }); }, following: () => fol,
     rio: () => ({ act: pets.doing(), play: pets.play, tap: pets.tap }), paris: () => pets.walks(),
+    bear: id => ({ act: pets.bears.doing(id), tap: what => pets.bears.tap(id, what, G.az), call: pets.bears.call, love: () => pets.bears.love(pets[id]) }),
     info: () => ({ tris, calls: R.info.programs.length, low }), destroy() { dead = true; ro.disconnect(); R.dispose(); }
   };
 }

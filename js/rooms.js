@@ -10,4 +10,5 @@ import './rooms-gardens.js';
 import './rooms-time.js';
 import './surprises.js';
 import './rooms-places.js';
+import './study-tools.js';
 export { ROOMS } from './kit.js';
