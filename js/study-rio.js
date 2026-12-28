@@ -1,4 +1,4 @@
-// Rio in the studio: he brings the news from WondeRioLand, answers "where is…?", goes there with Niko, and sometimes goes alone.
+// Rio in the studio: he brings the news from WondeRioLand, answers "where is…?", goes there with him, and sometimes goes alone.
 // He invites once and takes a no for an answer. He only talks about things that are really there, and a surprise stays a surprise.
 import { $, $$, el, esc, store, DATA, athens, today, dayNo, photos, comicNew, fromDudu, plainName, noise, toast, buzz } from './core.js';
 import { ROOMS } from './rooms.js';
@@ -115,7 +115,7 @@ export function createRio({ root, room, studio, travel, shelf, claude, hug, SAY 
   let went = false; const tick = () => { if (!studio.on || document.hidden) return; nap++; if (!went && here() && nap >= (studio.tool() ? 28 : 12) && tour < 0 && !$('.card', root)) { went = true; nap = 0; alone(); } }; tm = setInterval(tick, 15000); for (const e of ['pointerdown', 'keydown']) root.addEventListener(e, () => { if (!studio.tool()) nap = 0; }, true);
   return {
     ask, purr, quiz: ask5, box: () => box, spot: () => spot,
-    /* he comes in: at the first opening he is already there, later he follows some seconds after Niko */
+    /* he comes in: at the first opening he is already there, later he follows some seconds after him */
     enter() { nap = 0; if (first) { first = false; R()?.set(true); land(true); setTimeout(() => { if (free()) store.get('riotour', false) ? say() : guide(0); }, 700); } else if (here()) { land(true); } else come(); },
     leave(end) { clearTimeout(back); shut(); quiet = false; if (here()) { R().jump(false, () => { land(false); }); setTimeout(end, 420); } else { if (R()?.busy()) R().set(false); land(false); end(); } },
     gone() { clearTimeout(back); shut(); if (here()) R().set(false); land(false); }, /* he was taken away through a search, not through the window */
