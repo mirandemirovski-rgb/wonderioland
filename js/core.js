@@ -46,7 +46,7 @@ export async function copy(text, html) {
 }
 
 /* ---------- content: files now, the private sheet later ---------- */
-export const DATA = { loves: [], quiz: [], families: [], photos: [], now: {}, daily: [], hugs: [], answers: [], letters: [], words: [], big: [], me: {}, pals: [], pop: [], surprises: [], comic: [], comicInfo: { parts: [], next: '' }, preview: true };
+export const DATA = { loves: [], quiz: [], families: [], photos: [], now: {}, daily: [], hugs: [], answers: [], letters: [], words: [], big: [], me: {}, pals: [], pop: [], surprises: [], comic: [], books: [], comicInfo: { parts: [], next: '' }, preview: true };
 const j = async (u, d) => { try { const r = await fetch(u); if (!r.ok) throw 0; return await r.json(); } catch { return d; } };
 const api = () => (window.METRO && window.METRO.api) || '';
 export async function call(action, params = {}) {
@@ -55,15 +55,19 @@ export async function call(action, params = {}) {
 }
 export async function loadAll() {
   [DATA.loves, DATA.quiz, DATA.families] = await Promise.all([j('loves/loves.json', []), j('loves/quiz.json', []), j('loves/families.json', [])]);
-  DATA.preview = !api(); if (DATA.preview) { [DATA.photos, DATA.me] = await Promise.all([j('photos.json', []), j('private.json', {})]); if (DATA.mine) ownLoves(DATA.mine); sortPals(); return true; }
+  DATA.preview = !api(); if (DATA.preview) { [DATA.photos, DATA.me] = await Promise.all([j('photos.json', []), j('private.json', {})]); ownLoves(DATA.mine || []); sortPals(); return true; }
   return refresh();
 }
 /* What Dudu adds in Backstage gets its own shelf in the right room. The kind decides where it goes. */
 export const KINDS = { film: ['Film', 'screen', 'Screen'], series: ['Series', 'screen', 'Screen'], person: ['Star or artist', 'screen', 'Screen'], song: ['Song', 'stage', 'Music and stage'], show: ['Stage show', 'stage', 'Music and stage'], food: ['Food', 'taste', 'Taste'], drink: ['Drink', 'taste', 'Taste'], place: ['Place', 'places', 'Places'], book: ['Book', 'mind', 'Mind and style'], word: ['Word', 'mind', 'Mind and style'], style: ['Style', 'mind', 'Mind and style'], game: ['Game', 'mind', 'Mind and style'], joy: ['Something else', 'joys', 'You two'] };
 const seek = { film: [1, ' trailer'], series: [1, ' best moments'], person: [1, ' interview'], song: [1, ''], show: [1, ' theatre'], food: [0, ' recipe'], place: [2, ''] };
 const findIt = x => { const [w, more] = seek[x.kind] || [0, '']; return x.kind === 'joy' ? '' : ['https://www.google.com/search?q=', 'https://www.youtube.com/results?search_query=', 'https://www.google.com/maps/search/?api=1&query='][w] + encodeURIComponent(`${x.title} ${x.by || ''}`.trim() + more); };
-let base = null, shelves = null;
+let base = null, shelves = null, lastRows = [];
+/* what he told Rio in a quiz counts at once on his device; the lines of the sheet come after it and win */
+const toldRio = () => [...Object.entries(store.get('taste', {})).filter(([, v]) => v !== 'skip').map(([id, v]) => ({ id, status: v === 'no' ? 'no' : 'loves' })), ...store.get('tasteown', []).map(x => ({ title: x.title, kind: x.kind, text: 'You told Rio about this one.' }))];
+export const retaste = () => { ownLoves(lastRows); matchPop(); };
 export function ownLoves(rows) {
+  lastRows = rows; rows = [...toldRio(), ...rows];
   base ||= DATA.loves; shelves ||= DATA.families; const by = new Map(base.map(x => [x.id, x])), used = new Set();
   for (const f of rows) {
     const id = f.id || 'own-' + hash(f.title), old = by.get(id); if (/^no$/i.test(f.status || '')) { by.delete(id); continue; } if (!old && !f.title) continue;
@@ -79,17 +83,17 @@ export async function refresh() {
   let d = null; try { d = await call('data'); } catch { d = store.get('cache', null); }
   if (!d || d.error) return false; store.set('cache', d);
   for (const k of ['now', 'daily', 'hugs', 'answers', 'letters', 'words', 'big', 'photos', 'me']) if (d[k]) DATA[k] = d[k];
-  if (d.favorites) ownLoves(d.favorites); if (d.surprises) DATA.surprises = d.surprises;
+  ownLoves(d.favorites || lastRows); if (d.surprises) DATA.surprises = d.surprises;
   if (d.comic) DATA.comicInfo = d.comic;
-  if (d.photos) sortPals();
+  if (d.books) DATA.books = d.books; if (d.photos) sortPals();
   return true;
 }
 /* The two characters (album "duo") and the pop culture pictures (album "pop") come from the private folder too. */
 function sortPals() { DATA.photos.forEach(p => { if (p.album === 'paris') p.album = 'rio'; }); /* the two cats share one shelf */ DATA.pals = DATA.photos.filter(p => p.album === 'duo'); DATA.pop = DATA.photos.filter(p => p.album === 'pop'); DATA.comic = bind(DATA.photos.filter(p => p.album === 'comic')); DATA.photos = DATA.photos.filter(p => p.album === 'us' || p.album === 'rio'); matchPop(); }
-/* The comic: one folder is one part, and the file names put the pages in order. */
+/* The comic: one folder is one part, and the file names put the pages in order. A PDF stands here as its cover until he opens it. */
 function bind(pages) {
   const by = (a, b) => String(a).localeCompare(String(b), undefined, { numeric: true });
-  return DATA.comicInfo.parts.map(c => ({ ...c, pages: pages.filter(p => p.folder === c.part).sort((a, b) => by(a.file, b.file)) })).filter(c => c.pages.length).sort((a, b) => by(a.date, b.date) || by(a.part, b.part));
+  return DATA.comicInfo.parts.map(c => ({ ...c, pages: [...pages.filter(p => p.folder === c.part), ...DATA.books.filter(k => k.part === c.part).map(k => ({ id: k.id, file: k.name, caption: k.name, book: k.id }))].sort((a, b) => by(a.file, b.file)) })).filter(c => c.pages.length).sort((a, b) => by(a.date, b.date) || by(a.part, b.part));
 }
 export const comicNew = () => DATA.comic.find(c => !(c.part in store.get('comic', {})));
 

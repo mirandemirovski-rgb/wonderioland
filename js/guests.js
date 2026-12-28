@@ -16,14 +16,19 @@ export const evening = (now = Date.now()) => rehearse ? EVENINGS.find(e => e.id 
 export const coming = (now = Date.now(), days = 2) => EVENINGS.find(e => Date.parse(e.from) > now && Date.parse(e.from) - now < days * 864e5) || null;
 /* a name can come from the sheet, tab "His day" */
 export const called = (key, plain) => String(DATA.me?.[key] || '').trim() || plain;
-/* who stays after an evening, and who comes back for a visit. day: the first day they live here */
-const NANNY_OVER = Date.parse(EVENINGS[0].to);
-/* the visitors in the land now: id of the figure, the door near which they walk */
+/* The people of the land who have no building of their own. To add somebody: one line here, a figure in figures-visit.js (or another file), words in nanny.js.
+   near: the door where they walk. from / until: the days they are here ("until" = sent on a trip). evening: they are here only during that evening.
+   visits: they come back often: every so many days, between two hours (Athens). */
+const NANNY_OVER = EVENINGS.find(e => e.id === 'nanny').to;
+export const PEOPLE = [
+  { id: 'mother', near: 'bakery', evening: 'nanny', from: NANNY_OVER },
+  { id: 'grandma', near: 'glasshouse', evening: 'nanny', from: NANNY_OVER },
+  { id: 'nanny', near: 'posthall', evening: 'nanny', visits: { from: '2027-01-02T00:00:00+02:00', every: 3, hours: [17, 22] } },
+];
+/* who is in the land now: [id, door] */
 export function visitors(now = Date.now()) {
-  const e = evening(now); if (e?.id === 'nanny') return [['nanny', 'posthall'], ['mother', 'bakery'], ['grandma', 'glasshouse']];
-  const L = now >= NANNY_OVER ? [['mother', 'bakery'], ['grandma', 'glasshouse']] : [];
-  // the nanny comes back often: every third day, from five in the afternoon until ten
-  const d = Math.floor((now + 72e5) / 864e5), h = new Date(now + 72e5).getUTCHours(); if (now >= NANNY_OVER + 864e5 && d % 3 === 0 && h >= 17 && h < 22) L.push(['nanny', 'posthall']); return L;
+  const e = evening(now)?.id, [y, m, d, h] = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Athens', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23' }).format(now).split(/\D+/).map(Number), day = Date.UTC(y, m - 1, d) / 864e5;
+  return PEOPLE.filter(p => p.evening === e && e || (p.from && now >= Date.parse(p.from) && !(p.until && now >= Date.parse(p.until))) || (p.visits && now >= Date.parse(p.visits.from) && day % p.visits.every === 0 && h >= p.visits.hours[0] && h < p.visits.hours[1])).map(p => [p.id, p.near]);
 }
 export const NAMES = { nanny: ['nanny', 'The Nanny'], mother: ['mother', 'Her Mother'], grandma: ['grandma', 'Her Grandmother'], boss: ['boss', 'Mister S'] };
 export const nameFor = id => NAMES[id] ? called(...NAMES[id]) : { bubu: 'Bubu', dudu: 'Dudu', rio: 'Rio', paris: 'Paris' }[id] || id;

@@ -28,7 +28,7 @@ const HELP = [
   ['photos', 'Hide a picture, or remove it', ['To hide it from him: open Pictures, tap it, press “Hide it”. You can bring it back.', 'To see the hidden ones: “Show the hidden ones”.', 'To remove it for good: delete it in Google Drive. It leaves the app after the next look.'], '', 'pictures'],
   ['photos', 'Move or rename a picture', ['Do it in Google Drive, as you like.', 'The app follows it. The caption, the story and the place stay.']],
   ['photos', 'Who can see the pictures', ['The folders stay private in your Drive. You do not need to share them.', 'The app shows a picture only after the secret word.']],
-  ['photos', 'Put out a new comic part', ['In Drive, make a folder inside “Comic”. For example: Part 1.', 'Put the pages in it. Name them 1, 2, 3.', 'Press “Look for new pictures” in Checks.', 'Open Write, then “Comic”, and choose the day it opens.'], 'Without a day, the part stays hidden.', 'write:Comic'],
+  ['photos', 'Put out a new comic part', ['In Drive, make a folder inside “Comic”. For example: Part 1.', 'Put the pages in it. Name them 1, 2, 3. Or put in one PDF, up to 20 MB.', 'Press “Look for new pictures” in Checks.', 'Open Write, then “Comic”, and choose the day it opens.'], 'Without a day, the part stays hidden.', 'write:Comic'],
 
   ['send', 'Send him a surprise', ['Open Surprise and choose one.', 'Change the line. Press “See it first” to look at it.', 'Choose now, or a day and an hour. Press “Send it”.', 'He sees a small parcel in WondeRioLand. “Sent and waiting” tells you when he opened it.'], 'It does not ring or wake his phone. An unopened parcel waits 14 days.', 'surprise'],
   ['send', 'Which surprise for which moment', ['A hard day: the shelf for hard days, or one with Rio.', 'A long bus ride: a small game, or something to hear.', 'A big success: the ones in the sky.', 'No reason at all: a letter on paper, or one picture.'], 'No idea? Press “Choose for me”.', 'surprise'],
@@ -78,7 +78,7 @@ const DOES = {
   museum: 'Your photos on a long wall, with your captions and stories.', dark: 'A photo appears slowly under his hand, like in an old darkroom.', collection: 'Three cards a day. The things he likes stay in his album.', globe: 'He shakes the snow globe and finds a photo inside. Christmas things are on the shelf.', joys: 'Feasts, animals and small pleasures.', years: 'Your photos in order, from the first day to today. Also “this day, before”.', mosaic: 'One big photo of you two, made of all the small ones. He can go close and tap each one.',
 };
 const TOP = [
-  ['The city', 'Drag to travel over the land. Two fingers, or the right mouse button, turn it. Pinch or use the wheel to come closer. Tap a district to visit it. The hour and the lights follow Athens.'], ['Hug me', 'One button for a hard moment. A hug, a photo of you or a cat, your line, or a slow breath. You see that he pressed it.'], ['The Study', 'The calm side, for work. A room in 3D. He drags to look around and taps an object to open its tool. “All tools” is a simple list. The window shows the living city.'],
+  ['The city', 'Drag to travel over the land. Two fingers, or the right mouse button, turn it. Pinch or use the wheel to come closer. Tap a district to visit it. The hour and the lights follow Athens.'], ['Hug me', 'One button for a hard moment. A hug, a photo of you or a cat, your line, or a slow breath. You see that he pressed it.'], ['The Studio', 'The first thing he sees. A room in 3D with WondeRioLand in the window. He drags to look around and taps an object to open its tool. “All tools” is a simple list.'], ['Rio in the studio', 'He tells the news, answers “where is…?” and takes him to the exact place in the land. He leaves with him, and comes back a few seconds after him. When nobody needs him, he sometimes goes alone. He never says what a surprise is.'], ['The shelf', 'His apps, with one touch: Claude first, then music, mail, calendar and the rest. He can add, move and take off. We never see his passwords.'], ['Rio’s quizzes', 'Five short questions about films, series, music, places, books and more. What he loves goes into your Favorites tab by itself, and what is not for him leaves the app. Lines you wrote are never changed.'], ['Free places', 'Six signs in the studio for things he may want. When he asks for one, you see it in Today, under what he sent.'],
 ];
 
 const card = (t, body, more = '') => `<details class="card"><summary>${t}</summary>${body}${more}</details>`;
@@ -89,7 +89,7 @@ const roomRow = r => `<article class="rm"><div><b>${esc(r.name)}</b><p>${esc(DOE
 function rooms() {
   const work = new Set(TABS.flatMap(t => t[2])), group = (name, L) => L.length ? `<section class="card rms"><h3>${esc(name)}</h3>${L.join('')}</section>` : '';
   return group('Always there', TOP.map(([t, x]) => `<article class="rm"><div><b>${t}</b><p>${x}</p></div></article>`))
-    + group('The Study, his work tools', TABS.flatMap(t => t[2]).map(id => ROOMS.find(r => r.id === id)).filter(Boolean).map(roomRow))
+    + group('The Studio, his work tools', TABS.flatMap(t => t[2]).map(id => ROOMS.find(r => r.id === id)).filter(Boolean).map(roomRow))
     + Object.entries(DISTRICTS).map(([d, x]) => group(x.name, ROOMS.filter(r => r.d === d && !work.has(r.id)).map(roomRow))).join('');
 }
 
