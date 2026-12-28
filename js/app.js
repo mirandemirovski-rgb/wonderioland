@@ -206,7 +206,10 @@ document.addEventListener('click', e => { if (touch && e.target.closest('button,
 /* ---------- start ---------- */
 app.lamps = () => { if (!city) return; const me = store.get('lamp', { on: true, col: '#ffc27a' }), d = DATA.preview ? store.get('demoDudu', { on: true, col: '#ff9db0' }) : { on: /^(on|yes|1|true)$/i.test(DATA.now.light || '') || (DATA.now.seen && Date.now() - Date.parse(DATA.now.seen) < 3e5), col: DATA.now.colour || '#ff9db0' }; city.lamp('bubu', me.on, me.col); city.lamp('dudu', d.on, d.col); };
 $('#labels').before(el('<div id="doors"></div>'));
-const door = $('#door'); // until the door opens, a room in the address waits for start()
+const door = $('#door');
+/* the line on the door: the first one is Dudu's and comes most often, the others take turns */
+{ const L = ['One moment. Rio is making everything Riolicious.', 'Rio is fluffing the clouds. Almost Riolicious.', 'Wipe your paws. You are entering a Riolicious place.'], n = store.get('doorline', 0); store.set('doorline', (n + 1) % 6); if (n % 2) $('#doorline').textContent = L[(n - 1) / 2]; }
+ // until the door opens, a room in the address waits for start()
 async function start() {
   if (location.hash === '#backstage') await new Promise(res => backstage(res)); // the owner's room opens before the city is drawn
   const t0 = performance.now(), ok = loadAll();
