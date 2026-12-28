@@ -3,7 +3,7 @@
 // x runs to the right, z comes toward the camera, turn 0 looks at the camera. Paris is never told anything.
 export const PARTS = [
   { id: 'suitcases', at: '18:00', near: [62, 14], title: 'Eleven suitcases', what: 'They arrive. The land is not ready.', bags: true,
-    cast: { nanny: [0, 0, 0, 'hips'], mother: [1.6, -.3, -.2], grandma: [3, 0, -.3], bubu: [-1.7, .1, .5], dudu: [-3.1, 0, .6], rio: [-.9, 1.1, .5, 'sit'] }, paris: [-6, 6, -1.7],
+    cast: { nanny: [0, 0, 0, 'hips'], mother: [1.6, -.3, -.2], grandma: [3, 0, -.3], bubu: [-1.7, .1, .5], dudu: [-3.1, 0, .6], rio: [.15, 1.35, .2, 'sit'] }, paris: [-6, 6, -1.7],
     lines: [
       ['nanny', 'Hello-o-o! We are here! Nobody move. Except you two. You move the suitcases.', 'drama'],
       ['bubu', 'How long are you staying?', 'wave'],
@@ -19,7 +19,7 @@ export const PARTS = [
       ['all', 'Rio sits down on the leopard suitcase. The leopard suitcase is now his.', '', { near: 'rio', rio: 'bag' }],
       ['nanny', 'Look at him. Gorgeous hair, does nothing all day, and everybody adores him. We are related.', 'laugh'],
       ['nanny', 'This place is stunning. It only needs a little something. What do you say?', 'hips', { ask: [['More glitter', [['nanny', 'Finally, a man with an education.', 'kiss', { fx: 'sparkle' }]]], ['More leopard', [['nanny', 'I could kiss you. Ma, hold me back.', 'drama', { fx: 'sparkle' }], ['mother', 'I can’t. I am holding a sandwich.', 'eat']]]] }],
-      ['nanny', 'Oh, {boss}, if you could see this! He is home alone with the children. I left him a note: “The warm box is the oven.”', 'drama'],
+      ['nanny', 'Oh, {boss}, if you could see this! He is home alone with the children. I left him a note: “The warm box is the oven.”', 'phone'],
     ] },
   { id: 'crime', at: '19:00', near: 'bakery', title: 'The empty plate', what: 'Twelve cakes are gone. Somebody is accused.',
     cast: { mouse: [-2.9, 0, .5, 'shrug'], dudu: [-1.6, .2, .4], rio: [-.6, 1.1, .3, 'sit'], nanny: [.3, -.3, 0], mother: [1.9, 0, -.3], grandma: [3.2, .1, -.4], bubu: [-4.2, .3, .6] }, paris: [6, -6, 1.7],
@@ -74,7 +74,7 @@ export const PARTS = [
   { id: 'midnight', at: '22:30', near: [-26, 78], title: 'Before midnight', what: 'One suitcase leaves. Ten stay.', bags: true,
     cast: { nanny: [0, .1, 0, 'hips'], bubu: [-1.5, .1, .4], dudu: [-2.75, 0, .5], mother: [1.7, -.1, -.3], grandma: [3.1, .1, -.4], rio: [-.7, 1.4, 0, 'sit'] }, paris: [-3.9, 1.6, .4, 'sleep'],
     lines: [
-      ['nanny', 'Darlings, I have to go back. {boss} called. He can’t find the children. They are in their beds. He did not look there.', 'shrug'],
+      ['nanny', 'Darlings, I have to go back. {boss} called. He can’t find the children. They are in their beds. He did not look there.', 'phone'],
       ['bubu', 'And the suitcases?', 'stand'],
       ['nanny', 'I take one. The others stay, so I have to visit often. That is not forgetting. That is planning.', 'laugh'],
       ['mother', 'I stay too. The bakery opens at six. A woman does not walk away from that.', 'eat'],

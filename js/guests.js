@@ -30,7 +30,7 @@ export function visitors(now = Date.now()) {
   const e = evening(now)?.id, [y, m, d, h] = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Athens', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23' }).format(now).split(/\D+/).map(Number), day = Date.UTC(y, m - 1, d) / 864e5;
   return PEOPLE.filter(p => p.evening === e && e || (p.from && now >= Date.parse(p.from) && !(p.until && now >= Date.parse(p.until))) || (p.visits && now >= Date.parse(p.visits.from) && day % p.visits.every === 0 && h >= p.visits.hours[0] && h < p.visits.hours[1])).map(p => [p.id, p.near]);
 }
-export const NAMES = { nanny: ['nanny', 'The Nanny'], mother: ['mother', 'Her Mother'], grandma: ['grandma', 'Her Grandmother'], boss: ['boss', 'Mister S'] };
+export const NAMES = { nanny: ['nanny', 'Miss F'], mother: ['mother', 'Mama S'], grandma: ['grandma', 'Granny Y'], boss: ['boss', 'Mister S'] };
 export const nameFor = id => NAMES[id] ? called(...NAMES[id]) : { bubu: 'Bubu', dudu: 'Dudu', rio: 'Rio', paris: 'Paris' }[id] || id;
 /* {nanny} in a text becomes the name */
 export const fill = t => String(t).replace(/\{(\w+)\}/g, (_, k) => nameFor(k));

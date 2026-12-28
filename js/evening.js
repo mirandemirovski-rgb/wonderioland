@@ -4,7 +4,7 @@ import { evening, fill, trying, EVENINGS } from './guests.js';
 import { tune } from './enter.js';
 
 let hooks = null, busy = false;
-const parts = async id => (await import('./nanny.js')).PARTS, seen = id => store.get('eve-' + id, []), mark = (id, p) => { if (trying()) return; const l = seen(id); if (!l.includes(p)) store.set('eve-' + id, [...l, p]); };
+const parts = async id => (await import('./nanny.js')).PARTS, rehearsal = {}, seen = id => trying() ? rehearsal[id] ||= [] : store.get('eve-' + id, []), mark = (id, p) => { const l = seen(id); if (trying()) { l.push(p); return; } if (!l.includes(p)) store.set('eve-' + id, [...l, p]); };
 const open = (e, p) => trying() || Date.now() >= Date.parse(e.to) || athens().hm >= p.at;
 
 /* ---------- the opening of the ladies: a door, too many suitcases, and hair ---------- */
@@ -25,7 +25,7 @@ async function programme(e) {
   p.onclick = ev => { if (ev.target.closest('[data-x]')) return p.remove(); const b = ev.target.closest('[data-p]'); if (b) { p.remove(); run(e, L, L.findIndex(q => q.id === b.dataset.p)); } }; document.body.append(p);
 }
 async function run(e, L, i) {
-  if (busy) return; busy = true; const W = await hooks.walkers(), { perform } = await import('./stage.js'); hooks.clear();
+  if (busy) return; busy = true; const W = await hooks.walkers(), { perform } = await import('./stage.js'); await hooks.clear();
   try { const ok = await perform(L[i], { city: hooks.city(), walkers: W, hide: v => document.body.classList.toggle('playing', v) }); if (ok) mark(e.id, L[i].id); busy = false; hooks.home(); if (ok) { const n = L[i + 1]; if (n && open(e, n)) programme(e); else if (n) toast(`The next part opens at ${n.at}`); } } finally { busy = false; }
 }
 export const again = async id => { const e = EVENINGS.find(q => q.id === id); programme(e); };
@@ -36,7 +36,7 @@ export function createEvening(h) {
   const look = async first => {
     const e = evening(); if (e?.id === 'rhs') return; if (e?.id === cur && !first) return; cur = e?.id || null; sign?.remove(); sign = null; if (!e) return;
     sign = el(`<button id="tonight" class="${e.id}" type="button"><i></i><span><small>Tonight</small>${esc(fill(e.title))}</span></button>`); sign.onclick = () => { buzz(10); programme(e); }; document.body.append(sign);
-    const k = `open-${e.id}`; if (trying() || !store.get(k, false)) { if (!trying()) store.set(k, true); hooks.clear(); await curtain(e); chime(); programme(e); }
+    const k = `open-${e.id}`; if (trying() || !store.get(k, false)) { if (!trying()) store.set(k, true); const c = curtain(e); await new Promise(r => setTimeout(r, 900)); await hooks.clear(); await c; chime(); programme(e); }
   };
   addEventListener('evening', () => { cur = null; look(true); }); setInterval(() => { if (!document.hidden && !busy) look(); }, 20000); look(true); return { look };
 }
