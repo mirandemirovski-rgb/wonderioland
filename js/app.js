@@ -33,7 +33,7 @@ const study = createStudy({
   weak, xmas: season() === 'christmas',
   enter: () => { $('.pop')?.remove(); $('#seek')?.remove(); for (const w of app.wins.values()) if (!w.el.classList.contains('min')) minimise(w); if (city) city.home(); $('#street').hidden = true; city && city.shift(0); dock(); stopRadio(); },
   view: v => { if (!city) return; clearTimeout(app.rest); city.slow(true); city.active(true); if (!v || weak) app.rest = setTimeout(() => { if (study.on) city.active(false); }, 1500); }, // the city moves behind the window; on a weak phone it stands still
-  leave: () => { clearTimeout(app.rest); pace(); dock(); hum(); }, find: () => find(), hug,
+  leave: () => { clearTimeout(app.rest); pace(); dock(); hum(); setTimeout(hint, 1500); }, find: () => find(), hug,
 });
 
 /* ---------- districts ---------- */
@@ -111,7 +111,7 @@ setInterval(light, 60000);
 export async function weather() { try { const r = await fetch('https://api.open-meteo.com/v1/forecast?latitude=37.98&longitude=23.73&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Europe%2FAthens&forecast_days=1'); const j = await r.json(), c = j.current.weather_code; app.meteo = { t: Math.round(j.current.temperature_2m), hi: Math.round(j.daily.temperature_2m_max[0]), lo: Math.round(j.daily.temperature_2m_min[0]), rain: j.daily.precipitation_probability_max[0], code: c }; app.wx = c >= 71 && c <= 77 || c === 85 || c === 86 ? 'snow' : c >= 51 ? 'rain' : c >= 3 ? 'clouds' : 'clear'; app.sky = `${app.meteo.t}° Athens`; clock(); light(); } catch { /* no weather here: the city makes its own */ } }
 
 /* ---------- find anything ---------- */
-$('#bFind').onclick = () => find(); addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); find(); } if (e.key === 'Escape') { const q = $('.hug [data-x]'); if (q) return q.click(); const f = $('.find') || $('.pop'); if (f) return f.remove(); if ($('.stagefs') || $('.lbx') || $('.cmc') || $('.sup')) return; const w = [...app.wins.values()].filter(w => !w.el.classList.contains('min')).sort((a, b) => b.el.style.zIndex - a.el.style.zIndex)[0]; if (w) minimise(w); else if (study.on) { if (!study.back()) study.leave(); } else if (!$('#street').hidden) home(); } });
+$('#bFind').onclick = () => find(); addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); find(); } if (e.key === 'Escape') { const q = $('.hug [data-x]'); if (q) return q.click(); const f = $('.find') || $('.pop'); if (f) return f.remove(); if ($('.stagefs') || $('.lbx') || $('.cmc') || $('.sup')) return; const w = [...app.wins.values()].filter(w => !w.el.classList.contains('min')).sort((a, b) => b.el.style.zIndex - a.el.style.zIndex)[0]; if (w) minimise(w); else if (study.on) study.back(); else if (!$('#street').hidden) home(); } });
 function find() {
   if ($('.find')) return; const n = el('<div class="find" role="dialog" aria-label="Find anything"><div><input id="q" type="search" placeholder="Find anything" autocomplete="off" aria-label="Find anything"><ul></ul></div></div>'); document.body.append(n); const q = $('#q', n), ul = $('ul', n); let res = [], at = 0;
   const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''), pool = [...ROOMS.filter(r => !r.when || r.when()).map(r => ({ t: r.name, s: isWork(r.id) ? 'The Study' : DISTRICTS[r.d].name, k: r.name + ' ' + r.what + ' ' + (r.find || ''), go: () => { if (!isWork(r.id) && city?.where() !== r.d) visit(r.d); open(r.id); }, w: 3 })), { t: 'Hug me', s: 'For heavy moments', k: 'Hug me sad stress tired bad day love', go: hug, w: 3 }, { t: 'The Study', s: 'Work', k: 'The Study work office desk ' + TABS.map(t => t[1]).join(' '), go: () => study.show(), w: 2 }, ...Object.keys(DISTRICTS).map(d => ({ t: DISTRICTS[d].name, s: 'District', k: DISTRICTS[d].name, go: () => visit(d), w: 2 })), ...store.get('notes', []).map(x => ({ t: x.t.slice(0, 60), s: 'Note', k: x.t, go: () => open('pocket'), w: 1 })), ...store.get('refs', []).map(x => ({ t: x.text.slice(0, 70), s: 'Source', k: x.text, go: () => open('refs'), w: 1 })), ...DATA.loves.map(x => ({ t: x.title, s: (DATA.families.find(f => f.cat === x.cat) || {}).name || x.group, k: x.title + ' ' + x.by + ' ' + x.text, go: () => open(roomFor(x), x.id), w: 0 }))].map(p => ({ ...p, k: norm(p.k), n: norm(p.t) }));
@@ -145,7 +145,7 @@ function meet(id) {
     const say = { walk: 'He is going somewhere. It is not your business.', sit: 'He is looking at something important. It is not you.', sleep: 'He is asleep. He was not waiting for anybody.', near: 'He is sitting next to Rio. He says it is a coincidence.' }[act];
     p.innerHTML = `<button class="ic" type="button" data-x aria-label="Close">${ico('x')}</button><span class="note">${paris ? 'Paris, on his own' : first ? 'New in his file' : 'Rio, right now'}</span><h3>${paris ? 'Not interested' : esc(A[1])}</h3><p>${paris ? say : esc(A[2])}</p><div class="row">${paris ? '' : '<button class="btn" type="button" data-pet>Stroke him</button>'}<button class="btn g" type="button" data-f>${paris ? 'Leave him in peace' : 'His file'}</button></div>`;
   };
-  p = el(`<div class="pop fnd" role="dialog" aria-label="${id === 'rio' ? 'Rio' : 'Paris'}" aria-live="polite"></div>`); draw(); if (id === 'rio') city.rio().tap();
+  p = el(`<div class="pop fnd" role="dialog" aria-label="${id === 'rio' ? 'Rio' : 'Paris'}" aria-live="polite"></div>`); draw(); if (id === 'rio') { city.rio().tap(); if (store.get('rioout', 0)) { store.set('rioout', 0); $('.note', p).textContent = 'You found me'; } }
   const tm = setInterval(() => { if (!p.isConnected || city.following() !== id) return clearInterval(tm); if ((id === 'rio' ? city.rio().act : city.paris()) !== act) draw(); }, 1000);
   p.onclick = e => { if (e.target.closest('[data-x]')) { p.remove(); home(); } if (e.target.closest('[data-pet]')) { city.rio().tap(); buzz([20, 40, 20, 40, 20]); purr(); } if (e.target.closest('[data-f]')) { p.remove(); if (id === 'rio') open('hide'); else home(); } };
   document.body.append(p); guard(); dock();
@@ -165,19 +165,19 @@ app.meet = meet; app.again = id => { if (!city) return; meet('rio'); city.rio().
 
 /* ---------- Android ---------- */
 /* The phone's back gesture closes the top thing, not the app. */
-let watcher = null;
-const layer = () => $('.sup [data-x]') || $('.hug [data-x]') || $('.stagefs [data-q]') || $('.cmc [data-x]') || $('.lbx') || $('.find') || $('.pop') || [...app.wins.values()].filter(w => !w.el.classList.contains('min')).sort((a, b) => b.el.style.zIndex - a.el.style.zIndex)[0] || (study.on && 'study') || (!$('#street').hidden && 'street');
+let watcher = null, ready = false;
+const layer = () => $('.sup [data-x]') || $('#study:not([hidden]) .card [data-shut]') || $('.hug [data-x]') || $('.stagefs [data-q]') || $('.cmc [data-x]') || $('.lbx') || $('.find') || $('.pop') || [...app.wins.values()].filter(w => !w.el.classList.contains('min')).sort((a, b) => b.el.style.zIndex - a.el.style.zIndex)[0] || (study.on ? study.tool() && 'study' : !$('#street').hidden ? 'street' : ready && city && 'land');
 function guard() {
   if (!touch || !window.CloseWatcher) return; const top = layer();
-  if (top && !watcher) { try { watcher = new CloseWatcher(); } catch { return; } watcher.onclose = () => { watcher = null; const t = layer(); if (t === 'study') { if (!study.back()) study.leave(); } else if (t === 'street') home(); else if (t?.el) minimise(t); else if (t?.matches?.('.find,.pop')) t.remove(); else t?.click?.(); guard(); }; }
+  if (top && !watcher) { try { watcher = new CloseWatcher(); } catch { return; } watcher.onclose = () => { watcher = null; const t = layer(); if (t === 'study') study.back(); else if (t === 'land') study.show(); else if (t === 'street') home(); else if (t?.el) minimise(t); else if (t?.matches?.('.find,.pop')) t.remove(); else t?.click?.(); guard(); }; }
   if (!top && watcher) { watcher.destroy(); watcher = null; }
 }
 new MutationObserver(guard).observe(document.body, { childList: true });
-document.addEventListener('click', e => { if (touch && e.target.closest('button,.dk')) buzz(8); });
+document.addEventListener('click', e => { if (touch && e.target.closest('button,.dk')) { buzz(8); setTimeout(guard, 60); } });
 
 /* ---------- start ---------- */
 app.lamps = () => { if (!city) return; const me = store.get('lamp', { on: true, col: '#ffc27a' }), d = DATA.preview ? store.get('demoDudu', { on: true, col: '#ff9db0' }) : { on: /^(on|yes|1|true)$/i.test(DATA.now.light || '') || (DATA.now.seen && Date.now() - Date.parse(DATA.now.seen) < 3e5), col: DATA.now.colour || '#ff9db0' }; city.lamp('bubu', me.on, me.col); city.lamp('dudu', d.on, d.col); };
-const door = $('#door'); let ready = false; // until the door opens, a room in the address waits for start()
+const door = $('#door'); // until the door opens, a room in the address waits for start()
 async function start() {
   if (location.hash === '#backstage') await new Promise(res => backstage(res)); // the owner's room opens before the city is drawn
   const t0 = performance.now(), ok = loadAll();
@@ -191,8 +191,9 @@ async function start() {
   visitor(() => { study.on ? study.leave() : 0; meet('rio'); }); dock(); let good = await ok;
   if (!good) { $('#doorline').textContent = 'This door opens with the secret word.'; const f = el('<form><input id="word" type="password" aria-label="Secret word" autocomplete="current-password" style="width:200px;background:#ffffff1c"><button class="btn" style="background:#ffcf9d;color:#241a3a">Open</button></form>'); $('#door>div').append(f); await new Promise(res => f.onsubmit = async e => { e.preventDefault(); store.set('word', $('#word').value); $('#doorline').textContent = 'One moment…'; if (await refresh()) res(); else $('#doorline').textContent = 'Not that one. Try again.'; }); app.lamps(); }
   const q = new URLSearchParams(location.search), shared = [q.get('su'), q.get('sx'), q.get('st')].filter(Boolean); if (shared.length) history.replaceState(null, '', location.pathname + location.hash);
+  if (!shared.length && !location.hash.slice(1)) await study.warm().catch(console.error); // the studio is the first screen: it is built behind the door
   const loc = location.hash.slice(1), big = bigDay(); if (big) $('#doorline').textContent = big.title;
-  setTimeout(() => { ready = true; door.classList.add('open'); if (big && big.loud) city?.comet(1); if (shared.length) study.show('wall', { link: shared.find(t => /https?:\/\//.test(t)) || shared[0], title: q.get('st') || '' }); else if (ROOMS.some(r => r.id === loc)) { if (!isWork(loc)) visit(ROOMS.find(r => r.id === loc).d); open(loc); } else if (loc === 'study') study.show(); else if (loc === 'hug') hug(); else if (DISTRICTS[loc]) visit(loc); }, Math.max(0, (calm ? 300 : 2300) - (performance.now() - t0)));
+  setTimeout(() => { ready = true; door.classList.add('open'); if (big && big.loud) city?.comet(1); if (shared.length) study.show('wall', { link: shared.find(t => /https?:\/\//.test(t)) || shared[0], title: q.get('st') || '' }); else if (ROOMS.some(r => r.id === loc)) { if (!isWork(loc)) visit(ROOMS.find(r => r.id === loc).d); open(loc); } else if (loc === 'study') study.show(); else if (loc === 'hug') hug(); else if (DISTRICTS[loc]) visit(loc); else if (loc !== 'land') study.show(); }, Math.max(0, (calm ? 300 : 2300) - (performance.now() - t0)));
   setTimeout(hint, 4200); setTimeout(parcel, 5200); addEventListener('surprise-new', () => setTimeout(parcel, 1200));
   weather(); if (!DATA.preview) setInterval(async () => { if (!document.hidden) { await refresh(); app.lamps(); parcel(); } }, 120000);
   if ('serviceWorker' in navigator && !DATA.preview) navigator.serviceWorker.register('sw.js').catch(() => {});
