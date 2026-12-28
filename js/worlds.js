@@ -47,7 +47,7 @@ export class Builder {
     const M = this.at(x, y, z, 1, 1, 1, ry), t = o.t ?? .17, L = Math.hypot(w / 2, h), nx = h / L, ny = w / 2 / L, sk = 32 * (o.m ?? this.rm), trim = o.trim || '#efe3cf', gw = w * .44, gd = d / 2 - Math.min(.28, d * .08);
     for (const q of [-1, 1]) { const e = [q * w / 2, 0], r = [0, h], E = [e[0] + q * nx * t, e[1] + ny * t], R = [0, h + t / ny], n = [q * nx, ny, 0], a = -d / 2, b = d / 2;
       this.quad(M, [[...E, a], [...E, b], [...R, b], [...R, a]], n, col, sk, [[0, 0], [d, 0], [d, L], [0, L]]); this.quad(M, [[...e, a], [...e, b], [...r, b], [...r, a]], [-n[0], -n[1], 0], o.under || '#7a5a45'); this.quad(M, [[...e, a], [...e, b], [...E, b], [...E, a]], [q * ny, -nx, 0], trim); for (const s of [-1, 1]) this.quad(M, [[...e, s * b], [...E, s * b], [...R, s * b], [...r, s * b]], [0, 0, s], trim); }
-    for (const s of [-1, 1]) this.quad(M, [[-gw, -.02, s * gd], [gw, -.02, s * gd], [0, h * gw * 2 / w, s * gd]], [0, 0, s], o.wall || this.wc, 32 * (o.wk ?? this.wk ?? this.wm));
+    for (const s of [-1, 1]) this.quad(M, [[-gw, -.02, s * gd], [gw, -.02, s * gd], [gw, h * (1 - gw * 2 / w) + .01, s * gd], [0, h + .01, s * gd], [-gw, h * (1 - gw * 2 / w) + .01, s * gd]], [0, 0, s], o.wall || this.wc, 32 * (o.wk ?? this.wk ?? this.wm));
     const v = new T.Vector3(0, h + t / ny - .04, 0).applyMatrix4(M); this.box(v.x, v.y - .07, v.z, .24, .2, d + .06, o.cap || col, { ry, flat: 1 }); return this;
   }
   /* take a finished shape as it is, with its own colours */

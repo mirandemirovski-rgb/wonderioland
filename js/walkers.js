@@ -4,6 +4,9 @@ import { TAU, clamp, lerp, sm } from './land.js';
 import { Kit } from './build.js';
 import { FIGURES } from './figures.js';
 import { FOLK, away, nameOf } from './folk.js';
+import { evening, fill, nameFor, visitors } from './guests.js';
+import { VISIT } from './figures-visit.js';
+import { TALK } from './nanny.js';
 
 const SIZE = 1.22, CODE = { brass: 20, steel: 20, iron: 20, choc: 0, light: 0 }, GLOW = { light: 1.2, gloss: .16, satin: .13 };
 /* the shapes of a figure, given to the painter of the land: one draw for each part that moves */
@@ -14,7 +17,7 @@ class LandKit extends Kit {
   }
 }
 export function createWalkers({ mat, scene, deck, along, WAY, noMirror, clear, pets, doors, cam, calm, FIG = {} }) {
-  const list = new Map(), none = () => { const o = new T.Object3D(); o.material = { color: new T.Color(), opacity: 0 }; o.go = () => {}; return o; };
+  let silent = false; const list = new Map(), none = () => { const o = new T.Object3D(); o.material = { color: new T.Color(), opacity: 0 }; o.go = () => {}; return o; };
   const at = (w, u, off = 0) => { const p = along(w, u), q = along(w, u + .6), d = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, dx = (q[0] - p[0]) / d, dz = (q[1] - p[1]) / d, x = p[0] + dz * off, z = p[1] - dx * off; return { x, z, y: deck(x, z) + .02, dir: Math.atan2(dx, dz) }; };
   /* the point of a path that is nearest to a place */
   const nearest = (x, z) => { let b = null, bd = 1e9; WAY.forEach((w, i) => { for (let u = 0; u < w.len; u += 1.5) { const p = along(w, u), d = Math.hypot(p[0] - x, p[1] - z); if (d < bd) { bd = d; b = [i, u]; } } }); return b; };
@@ -32,7 +35,7 @@ export function createWalkers({ mat, scene, deck, along, WAY, noMirror, clear, p
     const shade = new T.Mesh(new T.CircleGeometry(1, 24).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: '#05040c', transparent: true, opacity: .34, depthWrite: false })); scene.add(shade); noMirror.push(shade);
     const s = SIZE * size, c = { id, g, shade, fig: F, r: r * size, k: 0, ry: null, name, words, tall: F.h * s, tap(p = 'wave', t = 3) { c.hold = performance.now() / 1000 + t; c.at = [g.position.x, g.position.z]; F.pose(p, t); } }; let ph = 0, amp = 0, was = '', fresh = true, still = false;
     c.move = (dt, tt, a) => {
-      const o = plan(a, c); if (!o) { g.visible = shade.visible = false; c.k = 0; fresh = true; return; }
+      const o = silent && id[0] !== 's' ? null : plan(a, c); if (!o) { g.visible = shade.visible = false; c.k = 0; fresh = true; return; }
       const held = c.hold > performance.now() / 1000, back = c.at ? sm(0, 1.6, performance.now() / 1000 - c.hold) : 1; if (held) { o.x = c.at[0]; o.z = c.at[1]; o.amp = 0; o.ry = Math.atan2(cam.position.x - o.x, cam.position.z - o.z); } else if (c.at) { o.x = lerp(c.at[0], o.x, back); o.z = lerp(c.at[1], o.z, back); if (back >= 1) c.at = null; } o.y = deck(o.x, o.z) + .02;
       still = !(o.amp > .3); amp = lerp(amp, o.amp || 0, 1 - Math.exp(-dt * 5)); ph += dt * sp; if (c.ry == null || fresh) c.ry = o.ry; c.ry += Math.atan2(Math.sin(o.ry - c.ry), Math.cos(o.ry - c.ry)) * (1 - Math.exp(-dt * 5)); c.fresh = fresh; fresh = false;
       const want = o.pose || 'rest'; if (!held && want !== was) { F.pose(want, 60); was = want; } if (held) was = '';
@@ -46,25 +49,32 @@ export function createWalkers({ mat, scene, deck, along, WAY, noMirror, clear, p
   /* ---------- the one who is out for a walk now ---------- */
   const LOOK = { bakery: { size: 1.02, r: .42, lift: -.3, sp: 9 }, works: { r: .46, sp: 5 }, circus: { r: .46, sp: 7 }, glasshouse: { size: .95, r: .8, sp: 4 }, workshop: { r: .55, sp: 5.5 } };
   const STOP = { bakery: ['wave', 'kiss', 'laugh'], works: ['laugh', 'point', 'work'], circus: ['up', 'side', 'point', 'spin'], glasshouse: ['laugh', 'take', 'wave'], workshop: ['sing', 'kiss', 'bow'] };
-  function stroll(place) {
-    const d = doors.find(o => o.id === place), [wi, u0] = nearest(d.x, d.z), w = WAY[wi], V = .72, LEG = 26, REST = 12, CYC = LEG + REST;
+  Object.assign(STOP, { nanny: ['drama', 'hips', 'laugh'], mother: ['eat', 'scold', 'laugh'], grandma: ['wave', 'shrug', 'kiss'] });
+  function stroll(place, door = place, always = -1) {
+    const d = doors.find(o => o.id === door), [wi, u0] = nearest(d.x, d.z), w = WAY[wi], V = .72, LEG = 26, REST = 12, CYC = LEG + REST;
     return a => {
-      const now = a * 1000, o = away(now); if (o.place !== place) return null; const left = o.until / 1000 - a, t = 600 - left, k = sm(0, 1.4, t) * sm(0, 1.4, left), half = 300, m = t < half ? t : 600 - t, n = Math.floor(m / CYC), s = m - n * CYC, walk = s < LEG, dist = V * (n * LEG + Math.min(s, LEG)), back = t >= half, p = beside(w, u0 + dist, back ? 1.15 : -1.15);
+      const now = a * 1000, o = always < 0 ? away(now) : null; if (o && o.place !== place) return null; const left = o ? o.until / 1000 - a : 600 - (a + always) % 600, t = 600 - left, k = o ? sm(0, 1.4, t) * sm(0, 1.4, left) : 1, half = 300, m = t < half ? t : 600 - t, n = Math.floor(m / CYC), s = m - n * CYC, walk = s < LEG, dist = V * (n * LEG + Math.min(s, LEG)), back = t >= half, p = beside(w, u0 + dist, back ? 1.15 : -1.15);
       if (calm || !walk) { const L = STOP[place], ps = L[(n + (back ? 1 : 0)) % L.length], e = (back ? CYC - s : s - LEG), sun = Math.cos(p.dir + Math.PI / 2) > 0 ? 1 : -1; return { ...p, ry: p.dir + sun * Math.PI / 2, amp: 0, pose: e > 2 && s > LEG + 2 && s < CYC - 2 ? ps : 'rest', k }; }
       return { ...p, ry: p.dir + (back ? Math.PI : 0), amp: 1, k };
     };
   }
+  /* visitors, and those who stayed after an evening: they walk all day */
+  function guests() {
+    const L = visitors(), want = new Set(L.map(([id]) => 'v-' + id)); for (const id of [...list.keys()]) if (id[0] === 'v' && !want.has(id)) list.get(id).gone();
+    L.forEach(([id, door], i) => { if (list.has('v-' + id)) return; const c = person({ id: 'v-' + id, make: VISIT[id], name: () => nameFor(id), plan: stroll(id, door, 90 + i * 170), r: id === 'mother' ? .52 : .44, sp: id === 'nanny' ? 7.5 : 6, rank: 2.4 - i * .1 }); c.words = { note: evening()?.id === 'nanny' ? 'On vacation' : id === 'nanny' ? 'Here for a visit' : 'Lives here now', say: TALK[id].say.map(fill), acts: [...TALK[id].acts], who: id }; });
+  }
   let out = null;
   function check() {
+    guests();
     const p = away().place; if (out?.place === p) return out.c; out?.c.gone(); const c = person({ id: 'w-' + FOLK[p].id, make: FIGURES[FOLK[p].id], name: () => nameOf(p), plan: stroll(p), ...LOOK[p] }); c.place = p; out = { place: p, c }; return c;
   }
   /* what they say outside, and what they can do */
   const WORDS = {
-    bakery: { say: ['I am only out for flour. And air. And to be seen.', 'The bread is alone at home. It is a calm bread.', 'My ears are cold. They are a lot of ear.'], acts: [['Say hello', 'wave'], ['A small kiss', 'kiss']] },
-    works: { say: ['I am not lost. The path is lost.', 'Fresh air. How horrible. Do go on.', 'I left something on the fire. It will tell me when it is ready. Loudly.'], acts: [['Say hello', 'wave'], ['Make her laugh', 'laugh']] },
-    circus: { say: ['I never walk. This is choreography.', 'The street is a stage without a ticket.', 'I change my style every few years. The land tries to keep up.'], acts: [['Ask for a move', 'point'], ['Another one', 'spin']] },
-    glasshouse: { say: ['Yes, on land. For ten minutes. Do not tell the fish.', 'Everybody stares. I would stare too.', 'My little darlings needed a walk. All eight of them.'], acts: [['Say hello', 'wave'], ['Make her laugh', 'laugh']] },
-    workshop: { say: ['It is a walk, darling, not exercise. I do not do stairs.', 'I hum quietly outside. The windows asked me to.', 'Is it Christmas yet out here? It should be.'], acts: [['Ask for a note', 'sing'], ['A kiss', 'kiss']] },
+    bakery: { say: ['Kiss me goodnight! What? It is always night somewhere.', 'I am only out for flour. And air. And to be seen.', 'The bread is alone at home. It is a calm bread.', 'My ears are cold. They are a lot of ear.'], acts: [['Say hello', 'wave'], ['A small kiss', 'kiss']] },
+    works: { say: ['Why do they even have that lever?', 'I am not lost. The path is lost.', 'Fresh air. How horrible. Do go on.', 'I left something on the fire. It will tell me when it is ready. Loudly.'], acts: [['Say hello', 'wave'], ['Make her laugh', 'laugh']] },
+    circus: { say: ['Strike a pose. No. Not that one.', 'I never walk. This is choreography.', 'The street is a stage without a ticket.', 'I change my style every few years. The land tries to keep up.'], acts: [['Ask for a move', 'point'], ['Another one', 'spin']] },
+    glasshouse: { say: ['Poor, unfortunate feet. Where do you people keep the water?', 'Yes, on land. For ten minutes. Do not tell the fish.', 'Everybody stares. I would stare too.', 'My little darlings needed a walk. All eight of them.'], acts: [['Say hello', 'wave'], ['Make her laugh', 'laugh']] },
+    workshop: { say: ['It’s time! For what? For Christmas, dahling. It is always time.', 'It is a walk, dahling, not exercise. I do not do stairs.', 'I hum quietly outside. The windows asked me to.', 'Is it Christmas yet out here? It should be.'], acts: [['Ask for a note', 'sing'], ['A kiss', 'kiss']] },
   }, words = p => ({ say: WORDS[p].say, acts: [...WORDS[p].acts] });
-  return { words, person, at, beside, lane, nearest, check, list, WAY, walker: () => out?.c, drop: id => list.get(id)?.gone() };
+  return { words, person, at, beside, lane, nearest, check, list, WAY, quiet: v => { silent = v; }, walker: () => out?.c, drop: id => list.get(id)?.gone() };
 }

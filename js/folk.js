@@ -5,11 +5,11 @@ import { esc, $, calm, buzz, chime, store, today, DATA } from './core.js';
 import { FIGURES } from './figures.js';
 
 export const FOLK = {
-  bakery: { id: 'mouse', name: 'The Little Mouse', key: 'mouse', hi: 'You came! I kept the warm one for you.' },
-  works: { id: 'witch', name: 'The Lady of Potions', key: 'witch', hi: 'Do not touch that lever. The other one. Oh, never mind, come in.' },
-  circus: { id: 'dancer', name: 'The Queen of the Floor', key: 'dancer', hi: 'You are late. Good. Only boring people are on time.' },
-  glasshouse: { id: 'sea', name: 'The Sea Witch', key: 'sea witch', hi: 'Come closer, dear. The water does not bite. I might.' },
-  workshop: { id: 'singer', name: 'The High Note', key: 'singer', hi: 'It is Christmas in here. It is always Christmas in here, darling.' },
+  bakery: { id: 'mouse', name: 'The Little Mouse', key: 'mouse', hi: 'You came! I kept the warm one for you. Later you can kiss me goodnight.' },
+  works: { id: 'witch', name: 'The Lady of Potions', key: 'witch', hi: 'Pull the lever! … Wrong lever! Why do we even have that lever?' },
+  circus: { id: 'dancer', name: 'The Queen of the Floor', key: 'dancer', hi: 'Strike a pose. Good. Now a better one.' },
+  glasshouse: { id: 'sea', name: 'The Sea Witch', key: 'sea witch', hi: 'Poor unfortunate soul! Come closer. The water does not bite. I might.' },
+  workshop: { id: 'singer', name: 'The High Note', key: 'singer', hi: 'It’s time! In here it is always time, dahling.' },
 };
 const WALK = 10, ORDER = Object.keys(FOLK);
 /* who is out in the land now, and until when */
@@ -43,7 +43,7 @@ const PLAY = {
     const L = [['Koulouri', 'Round, warm, sesame everywhere. Especially on me.'], ['Melomakarono', 'Honey on top. I walked through it. You are welcome.'], ['Cornetto', 'Empty in the middle, like me before breakfast.'], ['Chocolate bread', 'The chocolate is still moving. Wait one second. Two. Fine, eat it.']];
     on(talk(t, n, 'What shall I bake for you?', L.map((x, i) => B(i, x[0], i)).join('')), i => {
       if (i === 'kiss') { F?.pose('kiss', 2.4); t.tune([784, 988], .16); on(talk(t, n, 'Now you may go to sleep. Or to work. I am not your mother.', B('again', 'Bake again', 1)), () => PLAY.bakery(t, n)); return; }
-      if (i === 'again') return PLAY.bakery(t, n); F?.pose('work', 2.6); t.tune([392, 440, 494, 587], .2); on(talk(t, n, 'In the oven it goes…'), () => {}); setTimeout(() => { if (!t.on() || t.engine().at() !== 'who') return; F?.show(L[i][0]); F?.pose('give', 5); chime(); on(talk(t, n, `<b>${L[i][0]}.</b> ${L[i][1]}`, B('again', 'Something else') + B('kiss', 'A kiss goodnight', 1)), b => { F?.show(null); if (b === 'again') PLAY.bakery(t, n); else { F?.pose('kiss', 2.4); t.tune([784, 988], .16); on(talk(t, n, 'Now you may go to sleep. Or to work. Not both.', B('again', 'Bake again', 1)), () => PLAY.bakery(t, n)); } }); }, calm ? 400 : 2200);
+      if (i === 'again') return PLAY.bakery(t, n); F?.pose('work', 2.6); t.tune([392, 440, 494, 587], .2); on(talk(t, n, 'In the oven it goes…'), () => {}); setTimeout(() => { if (!t.on() || t.engine().at() !== 'who') return; F?.show(L[i][0]); F?.pose('give', 5); chime(); on(talk(t, n, `<b>${L[i][0]}.</b> ${L[i][1]}`, B('again', 'Something else') + B('kiss', 'A kiss goodnight', 1)), b => { F?.show(null); if (b === 'again') PLAY.bakery(t, n); else { F?.pose('kiss', 2.4); t.tune([784, 988], .16); on(talk(t, n, '“Kiss me goodnight!” That is my line. Now go to sleep. Or to work. Not both.', B('again', 'Bake again', 1)), () => PLAY.bakery(t, n)); } }); }, calm ? 400 : 2200);
     });
   },
   /* two bottles, one result */

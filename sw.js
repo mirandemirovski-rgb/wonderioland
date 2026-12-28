@@ -1,9 +1,10 @@
 // Keeps the app usable with no signal, and lets a new version in only as a whole. Private data from the sheet is never stored here.
 // Do not edit the version or the list by hand: node tools/stamp.mjs writes both.
-const V = 'metro-22';
+const V = 'metro-23';
 const FILES = {
   'config.js': '97a6cace00c87ce6',
   'css/app.css': '41df441ee18047a0',
+  'css/evening.css': 'e9312fd118df515e',
   'css/fonts.css': 'e1c2a2cf55455591',
   'css/inside.css': '77f9181f06d8ba4c',
   'css/study-first.css': '7ad31f4d67406238',
@@ -25,16 +26,16 @@ const FILES = {
   'icon-512.png': 'ef1d961efedde03a',
   'icon-mask.png': 'df1e4156b773f021',
   'icon.svg': 'ccbb725efbf03326',
-  'index.html': 'bd873889433642ef',
-  'js/app.js': '599ae1d813ac7e13',
+  'index.html': '849e1303360e2932',
+  'js/app.js': '3888179247d65c39',
   'js/art.js': 'cfb9072db6896e31',
   'js/backstage-more.js': 'f00acc19575de091',
-  'js/backstage.js': 'f09ab53191f20d51',
-  'js/bears.js': '00d21900b060e58d',
+  'js/backstage.js': '79d92597f4af355e',
+  'js/bears.js': 'c564b6bc2cadbc3f',
   'js/book.js': 'f96a956aff4dd9ec',
   'js/build.js': '04441b1136de708a',
   'js/cat.js': 'd7036ebfc557f7cc',
-  'js/city.js': '9b19e216f00ba5d5',
+  'js/city.js': '99abd7d0ed6850a9',
   'js/content-finds.js': '102c137214468f0c',
   'js/content-games.js': 'b15982e083292c13',
   'js/content-life.js': '5c2a1f36567cef1d',
@@ -44,22 +45,25 @@ const FILES = {
   'js/crowd.js': 'ff27ec97b4f34300',
   'js/dictate.js': 'a2a0551c57ccd049',
   'js/enter.js': '6a3630b73f632edb',
-  'js/figures.js': '3f463914712a0921',
+  'js/evening.js': '024bc11a7a672e95',
+  'js/figures-visit.js': 'd407538f0cf84bab',
+  'js/figures.js': '22afd1e2eaa9982b',
   'js/flora.js': '91d76ea6ed579dce',
-  'js/folk.js': '1d36fef06f3c1a9d',
+  'js/folk.js': '266802e455fd0b66',
   'js/fresh.js': '5af5b23dcda00efc',
   'js/fx.js': '501f2c8a0e7f26d6',
   'js/games.js': '4e5a095a20d7b905',
-  'js/guests.js': 'f8f056e5e544f4c6',
-  'js/guide.js': '3b086f53daca0e99',
+  'js/guests.js': '4bcbdf02f340a12b',
+  'js/guide.js': '003324b540bfdf86',
   'js/houses.js': 'af4a64afcde874cf',
   'js/hug.js': '7e998e7a839f35c4',
   'js/ink.js': 'cc77093d21798852',
   'js/inside.js': '8e7d2276f2c3e5ce',
   'js/kit.js': '3110e6be88f42004',
   'js/land.js': '80a08862e6fbf70c',
-  'js/light.js': '425aa45f9ee2e166',
-  'js/living.js': 'f1edc6e89ad0b876',
+  'js/light.js': 'dfd073935bd55990',
+  'js/living.js': 'a8a5caa8d12735f4',
+  'js/nanny.js': 'd204736c5c20928f',
   'js/places-long.js': 'ea80441134576808',
   'js/places-round.js': '4c13bc0ded8a3fc4',
   'js/places-sweet.js': '4aef2570dd781a21',
@@ -79,6 +83,7 @@ const FILES = {
   'js/rooms.js': '1b486b0a6237f524',
   'js/sculpt.js': 'd4ad0193afb863ce',
   'js/shelf.js': 'ccdc7a56c57a232d',
+  'js/stage.js': 'dfe9a86ea4fd3e92',
   'js/study-apps.js': '9a871b82e03405d7',
   'js/study-cat.js': 'eb3b6fbcd845ca04',
   'js/study-draw.js': 'e86e8bbce46ff91c',
@@ -100,9 +105,9 @@ const FILES = {
   'js/vendor/qrcode.js': '18ae399f81182bc9',
   'js/vendor/three.module.min.js': '08fd7545d13d2c7f',
   'js/visitor.js': '4a83c6ab4fb851de',
-  'js/walkers.js': '02ff88a09f1d1f8e',
+  'js/walkers.js': 'a7fab7ae40d8f7ac',
   'js/world.js': '1eb731c8dfe3d044',
-  'js/worlds.js': 'aafaec8472aa71a3',
+  'js/worlds.js': '4f206fb7beaf806d',
   'loves/families.json': '18a89905be7ed509',
   'loves/loves.json': 'efbff2284454e14c',
   'loves/quiz.json': 'dc746fb512fa1fa7',
@@ -122,7 +127,7 @@ async function load() {
   };
   await Promise.all(Array.from({ length: 6 }, async () => { while (todo.length) await one(todo.shift()); }));
 }
-const others = async () => (await caches.keys()).filter(k => /^metro-\d+$/.test(k) && k !== V).map(k => +k.slice(6)), legacy = async () => { const L = await others(); return L.length > 0 && L.every(n => n < 22); };
+const others = async () => (await caches.keys()).filter(k => /^metro-\d+$/.test(k) && k !== V).map(k => +k.slice(6)), legacy = async () => { const L = await others(); return L.length > 0 && L.every(n => n < 23); };
 self.addEventListener('install', e => { born = Date.now(); e.waitUntil(load().then(async () => { if (await legacy()) return self.skipWaiting(); })); });
 /* the page says when it is a good moment (js/fresh.js) */
 self.addEventListener('message', e => { if (e.data === 'go') self.skipWaiting(); });
@@ -133,7 +138,7 @@ self.addEventListener('activate', e => e.waitUntil((async () => {
   if (last) for (const c of all) now[c.id] = map[c.id] || last;
   await m.put(at('who'), new Response(JSON.stringify(now))); for (const n of have) if (!Object.values(now).includes('metro-' + n)) await caches.delete('metro-' + n);
   await clients.claim();
-  /* versions before 22 cannot ask: they load again when they have only just opened, or when nobody is looking */
+  /* versions before 23 cannot ask: they load again when they have only just opened, or when nobody is looking */
   if (was) for (const c of all) if (c.visibilityState === 'hidden' || (born && Date.now() - born < 20000)) { const u = new URL(c.url); u.searchParams.set('v', V.slice(6)); c.navigate(u.href).catch(() => {}); }
 })()));
 let who = null; const ask = () => who ||= caches.open(META).then(m => m.match(at('who'))).then(r => r ? r.json() : {}).catch(() => ({}));

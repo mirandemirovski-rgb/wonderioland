@@ -1,5 +1,6 @@
 // Backstage: the owner's room. It opens with a second word, which only the script in the private sheet can check.
 // Nothing private is in this file: without that word the script sends nothing.
+import { EVENINGS, trying, tryEvening } from './guests.js';
 import { $, $$, el, esc, athens, dayNo, today, niceDate, copy, toast, DATA, ownLoves, store } from './core.js';
 import { QUESTIONS } from './content.js';
 import { more } from './backstage-more.js';
@@ -94,6 +95,7 @@ export async function backstage(onLeave) {
       B.innerHTML = `<div class="two"><section class="card"><h2>Your light</h2><p>He sees it in “Two Windows”.</p><button class="sw" type="button" role="switch" aria-checked="${on}" data-light>${on ? 'Your light is on' : 'Your light is off'}</button>
           <form data-now><label class="f">Colour<input type="color" name="colour" value="${/^#[0-9a-f]{6}$/i.test(w.colour) ? w.colour : '#ff9db0'}"></label><label class="f">A line for him<input name="line" maxlength="300" value="${esc(w.line)}"></label><label class="f">The song you are hearing<input name="song" maxlength="200" value="${esc(w.song)}"></label><button class="btn">Save</button></form></section>
         <section class="card"><h2>Question of the day</h2><p class="q">${esc(qOf(k))}</p>${mine ? `<p><b>You</b><br>${esc(mine.text)}</p>${his ? `<p><b>He</b><br>${esc(his.text.slice(qOf(k).length).replace(/^\s*→\s*/, ''))}</p>` : '<p class="note">He has not answered yet.</p>'}` : `<form data-answer><label class="f">Your answer<textarea name="text" required maxlength="2000"></textarea></label><button class="btn">Send it</button></form>`}</section></div>
+        <section class="card"><h2>Special evenings</h2><p>Try one before he sees it. It runs only on this device, and nothing is counted.</p><ul class="log">${EVENINGS.map(e => `<li><time>${esc(new Date(e.from).toLocaleString('en-GB', { timeZone: 'Europe/Athens', weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }))}, until midnight</time><b>${esc(e.title)}</b><span>${e.ready ? `<button class="btn" type="button" data-try="${e.id}">Try it now</button>` : 'Not ready yet'}</span></li>`).join('')}</ul>${trying() ? '<button class="btn g" type="button" data-try="">Stop trying</button>' : ''}</section>
         <section class="card"><h2>What he sent</h2>${D.sent.length ? `<ul class="log">${D.sent.slice(0, 40).map(m => `<li><time>${esc(when(m.time))}</time><b>${esc(SENT[m.type] || m.type)}</b><span>${show(m)}</span></li>`).join('')}</ul>${D.full ? '<p>The “From Bubu” tab is full. Delete old lines in the sheet.</p>' : ''}` : '<p class="empty">Nothing yet. His hugs, answers and lights appear here.</p>'}</section>`;
     },
     write() {
@@ -169,6 +171,7 @@ export async function backstage(onLeave) {
     if (q('[data-copyw]')) copy('Ideas for WondeRioLand:\n' + D.lists.Wishes.filter(r => !r.done).map(r => '- ' + r.text).join('\n'));
     if (t = q('[data-do]')) { const k = t.dataset.do; said = k === 'find' ? 'Looking. This can take one minute.' : 'One moment.'; $('.said', B).textContent = said; const r = k === 'fresh' ? { said: 'Checked again.' } : await send(k); said = r ? r.said || 'His door is open.' : ''; if (await load() && tab === 'checks') draw(true); }
     if (t = q('[data-ink]')) { const s = el('<div class="psheet" role="dialog" aria-label="His drawing"><div class="card"><canvas style="width:100%;border-radius:14px"></canvas><div class="row"><button class="btn" type="button" data-r>Again</button><button class="btn g" type="button" data-c>Close</button></div></div></div>'), d = unpack(D.sent[+t.dataset.ink].text); n.append(s); let off = perform($('canvas', s), d); s.onclick = e => { if (e.target === s || e.target.closest('[data-c]')) { off(); s.remove(); } if (e.target.closest('[data-r]')) { off(); off = perform($('canvas', s), d); } }; }
+    if (t = q('[data-try]')) { const id = t.dataset.try; if (!id) { tryEvening(null); return draw(true); } quit(); setTimeout(() => tryEvening(id), 500); return; }
     if (t = q('[data-guest]')) { const on = !store.get('guest', false); store.set('guest', on); window.metro?.owner?.(); t.setAttribute('aria-checked', on); toast(on ? 'What you tap here does not count as his' : 'What is tapped here counts as his'); }
     if (q('[data-forget]')) { forget(); D = null; quit(); toast('The word is forgotten on this device'); }
     if (q('[data-again]')) { B.innerHTML = '<p class="empty">Opening…</p>'; if (await load()) draw(); }
