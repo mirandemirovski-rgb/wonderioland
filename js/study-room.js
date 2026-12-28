@@ -2,6 +2,7 @@
 import * as T from 'three';
 import { calm, athens } from './core.js';
 import { sitter } from './study-cat.js';
+import { Kit, paint } from './build.js';
 
 const TAU = Math.PI * 2, V = (x, y, z) => new T.Vector3(x, y, z);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), ease = t => t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
@@ -33,36 +34,7 @@ export const SPOTS = {
 const PERCH = [.41, .92, .6];                               // where Rio sits, in front of the desk
 const WIN = { x: 0, y0: 1.02, y1: 3.0, w: 2.7, z: -3.1 };     // the window hole
 
-/* ---------- collects shapes by material, so the whole room is a handful of draws ---------- */
-class Kit {
-  constructor() { this.m = {}; }
-  add(mat, g, x = 0, y = 0, z = 0, col = '#fff', { ry = 0, rx = 0, rz = 0, s = 1, tile = 0 } = {}) {
-    const o = this.m[mat] ||= { p: [], n: [], c: [], u: [], i: [] }, base = o.p.length / 3, P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv, S = Array.isArray(s) ? s : [s, s, s];
-    const M = new T.Matrix4().compose(V(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz, 'YXZ')), V(...S)), nm = new T.Matrix3().getNormalMatrix(M), v = V(0, 0, 0), c = new T.Color(col);
-    for (let k = 0; k < P.count; k++) {
-      v.fromBufferAttribute(P, k).applyMatrix4(M); o.p.push(v.x, v.y, v.z); const w = v.clone();
-      v.fromBufferAttribute(N, k).applyMatrix3(nm).normalize(); o.n.push(v.x, v.y, v.z); o.c.push(c.r, c.g, c.b);
-      if (tile) { const a = [Math.abs(v.x), Math.abs(v.y), Math.abs(v.z)], t = a[1] > .7 ? [w.x, w.z] : a[0] > .7 ? [w.z, w.y] : [w.x, w.y]; o.u.push(t[0] * tile, t[1] * tile); } else o.u.push(U ? U.getX(k) : 0, U ? U.getY(k) : 0);
-    }
-    if (g.index) for (let k = 0; k < g.index.count; k++) o.i.push(base + g.index.getX(k)); else for (let k = 0; k < P.count; k++) o.i.push(base + k); return this;
-  }
-  /* a box with soft edges; y is the bottom */
-  box(mat, x, y, z, w, h, d, col, o = {}) { const r = Math.min(o.r ?? .012, w / 2.2, h / 2.2, d / 2.2); return this.add(mat, soft(w, h, d, r), x, y + h / 2, z, col, o); }
-  cyl(mat, x, y, z, r1, r2, h, col, o = {}) { return this.add(mat, new T.CylinderGeometry(r2, r1, h, o.seg || 28, 1, !!o.open), x, y + h / 2, z, col, o); }
-  ball(mat, x, y, z, r, col, o = {}) { return this.add(mat, new T.SphereGeometry(1, 28, 18), x, y, z, col, { ...o, s: Array.isArray(r) ? r : [r, r, r] }); }
-  turn(mat, x, y, z, pts, col, o = {}) { return this.add(mat, new T.LatheGeometry(pts.map(p => new T.Vector2(...p)), o.seg || 36), x, y, z, col, o); }
-  rod(mat, pts, r, col) { return this.add(mat, new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(p => V(...p))), pts.length > 2 ? 28 : 1, r, 10), 0, 0, 0, col); }
-  build(mats, scene) { const L = []; for (const k in this.m) { const o = this.m[k], g = new T.BufferGeometry(), f = (a, n) => new T.Float32BufferAttribute(a, n); g.setAttribute('position', f(o.p, 3)); g.setAttribute('normal', f(o.n, 3)); g.setAttribute('color', f(o.c, 3)); g.setAttribute('uv', f(o.u, 2)); g.setIndex(o.i); const m = new T.Mesh(g, mats[k]); m.castShadow = m.receiveShadow = k !== 'light'; scene.add(m); L.push(m); } return L; }
-}
-const cache = new Map();
-function soft(w, h, d, r) {
-  const k = [w, h, d, r].map(x => x.toFixed(4)).join(); if (cache.has(k)) return cache.get(k);
-  const a = w / 2 - r, b = h / 2 - r, s = new T.Shape(); s.moveTo(-a, -b - r); s.lineTo(a, -b - r); s.absarc(a, -b, r, -Math.PI / 2, 0); s.lineTo(a + r, b); s.absarc(a, b, r, 0, Math.PI / 2); s.lineTo(-a, b + r); s.absarc(-a, b, r, Math.PI / 2, Math.PI); s.lineTo(-a - r, -b); s.absarc(-a, -b, r, Math.PI, Math.PI * 1.5);
-  const e = r * .5, g = new T.ExtrudeGeometry(s, { depth: Math.max(.001, d - 2 * e), bevelEnabled: true, bevelThickness: e, bevelSize: e, bevelOffset: -e, bevelSegments: 1, curveSegments: 3 }); g.translate(0, 0, -(d - 2 * e) / 2); cache.set(k, g); return g;
-}
-
 /* ---------- things painted on small canvases ---------- */
-const paint = (w, h, f, o = {}) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); f(x, w, h); const t = new T.CanvasTexture(c); t.colorSpace = o.raw ? T.NoColorSpace : T.SRGBColorSpace; t.anisotropy = 4; if (o.rep) { t.wrapS = t.wrapT = T.RepeatWrapping; } t.redraw = g => { g(x, w, h); t.needsUpdate = true; }; return t; };
 let sd = 7; const R = () => (sd = sd * 16807 % 2147483647) / 2147483647, rr = (a, b) => a + R() * (b - a);
 const grain = () => paint(512, 512, (x, w, h) => { x.fillStyle = '#e9e9e9'; x.fillRect(0, 0, w, h); for (let i = 0; i < 420; i++) { const y = R() * h, a = rr(.02, .11); x.strokeStyle = `rgba(${R() < .5 ? '30,14,6' : '255,240,220'},${a})`; x.lineWidth = rr(.6, 3); x.beginPath(); const k = rr(2, 9), q = R() * 6; for (let u = 0; u <= w; u += 16) x.lineTo(u, y + Math.sin(u / w * TAU + q) * k); x.stroke(); } }, { rep: true });
 const herring = () => paint(1024, 1024, (x, w) => { x.fillStyle = '#3a2214'; x.fillRect(0, 0, w, w); const a = 128, b = 32; for (let i = -10; i < 42; i++) for (let j = -2; j < 6; j++) for (const s of [0, 1]) { x.save(); const px = j * a * 2 + (s ? a : 0) - 0, py = i * b * 1.0; x.translate(px + (i % 8) * 0, py); x.beginPath(); if (!s) { x.moveTo(0, 0); x.lineTo(a, a); x.lineTo(a, a + b); x.lineTo(0, b); } else { x.moveTo(0, a); x.lineTo(a, 0); x.lineTo(a, b); x.lineTo(0, a + b); } x.closePath(); const q = rr(-9, 9); x.fillStyle = `rgb(${128 + q * 1.5 + rr(-7, 7)},${80 + q},${48 + q * .7})`; x.fill(); x.strokeStyle = 'rgba(30,14,6,.55)'; x.lineWidth = 1.6; x.stroke(); x.clip(); x.globalAlpha = .13; for (let k = 0; k < 5; k++) { x.strokeStyle = R() < .5 ? '#2a1408' : '#ffdcae'; x.lineWidth = rr(.6, 2); const o = rr(0, b); x.beginPath(); x.moveTo(0, (s ? a : 0) + o); x.lineTo(a, (s ? 0 : a) + o); x.stroke(); } x.restore(); } }, { rep: true });

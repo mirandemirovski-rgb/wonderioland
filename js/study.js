@@ -36,7 +36,7 @@ export function createStudy({ enter, leave, view, find, hug, xmas, weak }) {
   const pair = () => wide() ? store.get('studypair', {})[cur] ?? (cur === 'desk' ? 'week' : '') : '';
 
   function build() {
-    root = el(`<section id="study" aria-label="The Study" hidden><canvas class="r3" aria-hidden="true"></canvas><div class="tags"></div><button class="gate" type="button" data-city><b>WondeRioLand</b><span>Come in</span></button><div class="dim"></div>
+    root = el(`<section id="study" aria-label="The Studio" hidden><canvas class="r3" aria-hidden="true"></canvas><div class="tags"></div><button class="gate" type="button" data-city><b>WondeRioLand</b><span>Come in</span></button><div class="dim"></div>
       <header class="sbar"><div class="who"><h1>Bubu’s Studio</h1><p class="date"></p></div><button class="btn back" type="button" data-room>${svg(I.back)}<span>Studio</span></button><button class="btn cl" type="button" data-claude>To Claude</button><div class="sub" role="group" aria-label="Neighbours"></div><label class="two">Next to it <select aria-label="A second tool"></select></label>
         <div class="tl"><button class="ic riof" type="button" data-rio aria-label="Ask Rio" title="Ask Rio">${FACE}</button><button class="ic" type="button" data-find aria-label="Find anything" title="Find anything">${svg(I.find)}</button><button class="ic" type="button" data-hug aria-label="Hug me" title="Hug me">${svg(I.heart)}</button><button class="ic lampb" type="button" data-lampb>${svg(I.lamp)}</button></div></header>
       <div class="sheet"></div>

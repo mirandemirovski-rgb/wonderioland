@@ -57,6 +57,8 @@ const HELP = [
 
   ['fix', 'He cannot get in', ['Check the word together. Big and small letters count.', 'After 20 wrong words the door closes for 10 minutes. Press “Open his door again” in Checks.'], '', 'checks'],
   ['fix', 'New pictures do not appear', ['Check the folder. It must be inside your app folder, with the right name.', 'Open Checks and press “Look for new pictures”. Read the answer: it tells you what was found and what was skipped.', 'With very many pictures, press it again after some minutes. It goes on from where it stopped.'], '', 'checks'],
+  ['options', 'The five characters and their names', ['They work in the Bakery, the Chocolate Works, the Circus, the Glass House and the Winter Workshop.', 'Open the sheet, tab “His day”.', 'Add a line with one of these words: mouse, witch, dancer, sea witch, singer. Next to it, write the name you want.', 'The app shows your name instead of ours.'], 'Every ten minutes another one is out for a walk. Tap the one who walks to meet them.'],
+  ['tips', 'Doors he can open', ['Seven doors have two lanterns and a round sign: five places and the two towers.', 'A tap on the door goes in. Inside: tap the floor to walk, drag to look, tap a name to use it.', '“Outside” or the back button leaves.'], 'The towers are the homes of Bubu and Dudu.'],
   ['fix', 'A picture does not open', ['Press “Test big and iPhone pictures” in Checks.', 'If some do not open, save a JPG copy in the same folder and hide the first one.'], '', 'checks'],
   ['fix', 'A Pop Culture picture has no card', ['Look at its name. It must be the name of the film, the song or the artist.', 'If the name is not on your list, add it in Loves.', 'It is on The Poster Wall in any case.'], '', 'loves'],
   ['fix', 'He opened nothing yet', ['Open Surprise, then “Sent and waiting”.', 'His phone does not ring. Tell him that something is waiting.'], '', 'surprise'],
@@ -76,7 +78,7 @@ const DOES = {
   museum: 'Your photos on a long wall, with your captions and stories.', dark: 'A photo appears slowly under his hand, like in an old darkroom.', collection: 'Three cards a day. The things he likes stay in his album.', globe: 'He shakes the snow globe and finds a photo inside. Christmas things are on the shelf.', joys: 'Feasts, animals and small pleasures.', years: 'Your photos in order, from the first day to today. Also “this day, before”.', mosaic: 'One big photo of you two, made of all the small ones. He can go close and tap each one.',
 };
 const TOP = [
-  ['The city', 'Drag to travel over the land. Two fingers, or the right mouse button, turn it. Pinch or use the wheel to come closer. Tap a district to visit it. The hour and the lights follow Athens.'], ['Hug me', 'One button for a hard moment. A hug, a photo of you or a cat, your line, or a slow breath. You see that he pressed it.'], ['The Study', 'The calm side, for work. A room in 3D. He drags to look around and taps an object to open its tool. “All tools” is a simple list. The window shows the living city.'],
+  ['The city', 'Drag to travel over the land. Two fingers, or the right mouse button, turn it. Pinch or use the wheel to come closer. Tap a district to visit it. The hour and the lights follow Athens.'], ['Hug me', 'One button for a hard moment. A hug, a photo of you or a cat, your line, or a slow breath. You see that he pressed it.'], ['The Studio', 'The calm side, for work. A room in 3D. He drags to look around and taps an object to open its tool. “All tools” is a simple list. The window shows the living city.'],
 ];
 
 const card = (t, body, more = '') => `<details class="card"><summary>${t}</summary>${body}${more}</details>`;
@@ -87,7 +89,7 @@ const roomRow = r => `<article class="rm"><div><b>${esc(r.name)}</b><p>${esc(DOE
 function rooms() {
   const work = new Set(TABS.flatMap(t => t[2])), group = (name, L) => L.length ? `<section class="card rms"><h3>${esc(name)}</h3>${L.join('')}</section>` : '';
   return group('Always there', TOP.map(([t, x]) => `<article class="rm"><div><b>${t}</b><p>${x}</p></div></article>`))
-    + group('The Study, his work tools', TABS.flatMap(t => t[2]).map(id => ROOMS.find(r => r.id === id)).filter(Boolean).map(roomRow))
+    + group('The Studio, his work tools', TABS.flatMap(t => t[2]).map(id => ROOMS.find(r => r.id === id)).filter(Boolean).map(roomRow))
     + Object.entries(DISTRICTS).map(([d, x]) => group(x.name, ROOMS.filter(r => r.d === d && !work.has(r.id)).map(roomRow))).join('');
 }
 
