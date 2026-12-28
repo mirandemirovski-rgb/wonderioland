@@ -1,0 +1,11 @@
+// Every place he can enter: which door on the map, what it is called, and what each thing inside does.
+// room: opens a room that exists. play: something moves. The door on the map is in houses.js. The inside is drawn in places-*.js.
+export const PLACES = {
+  bakery: { d: 'harbour', name: 'The Early Bakery', line: 'Warm bread, a long counter and a window seat', from: () => import('./places-sweet.js').then(m => m.bakery), acts: { oven: { play: 1 }, case: { room: 'taste' }, board: { room: 'kitchen' }, bell: { bell: 1 }, seat: { room: 'calm' } } },
+  works: { d: 'chocolate', name: 'The Chocolate Works', line: 'Copper kettles, a stone mill and a line that never hurries', from: () => import('./places-sweet.js').then(m => m.works), acts: { mill: {}, lever: { play: 1 }, taste: { room: 'taste' }, pack: {} } },
+  circus: { d: 'velvet', name: 'The Midnight Circus', line: 'A ring, a curtain and one light in the middle', from: () => import('./places-round.js').then(m => m.circus), acts: { lights: { play: 1 }, bill: { room: 'stage' }, drum: { play: 1 }, swing: { play: 1 }, cards: { room: 'club' } } },
+  lamphall: { d: 'towers', name: 'Bubu’s Tower', line: 'Home. A round sofa, a wall of books and a very tall lantern', from: () => import('./places-round.js').then(m => m.lamphall), acts: { lift: { room: 'today' }, two: { room: 'windows' }, night: { room: 'night' }, lantern: { play: 1 } } },
+  glasshouse: { d: 'gardens', name: 'The Glass House', line: 'Big leaves, a small pond and summer all year', from: () => import('./places-round.js').then(m => m.glasshouse), acts: { pond: { play: 1 }, mist: { play: 1 }, seeds: { room: 'collection' }, bench: { room: 'joys' } } },
+  posthall: { d: 'towers', name: 'Dudu’s Tower', line: 'Home. A deep sofa, brass tubes and everything he sends you', from: () => import('./places-long.js').then(m => m.posthall), acts: { parcels: { room: 'dudu' }, letters: { room: 'letters' }, tube: { play: 1 }, clocks: { play: 1 } } },
+  workshop: { d: 'station', name: 'The Winter Workshop', line: 'Clocks, small machines and a stove that is always warm', from: () => import('./places-long.js').then(m => m.workshop), acts: { train: { play: 1 }, music: { play: 1 }, globe: { room: 'globe' }, game: { room: 'arcade' }, clocks: { play: 1 } } },
+};

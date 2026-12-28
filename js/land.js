@@ -6,7 +6,7 @@ export const DISTRICTS = {
   station:    { x: 65,  z: -8,  r: 21, top: 20, name: 'Grand Departures',      view: { az: .12, pol: 1.1,  d: 98,  y: 4 } },
   university: { x: -45, z: -50, r: 21, top: 36, name: 'Scholar’s Rest',      view: { az: .1,  pol: 1.2,  d: 96,  y: 12 } },
   harbour:    { x: -17, z: 76,  r: 15, top: 14, name: 'Babel Quay', view: { az: .32, pol: 1.08, d: 84,  y: 3 } },
-  velvet:     { x: -55, z: 34,  r: 19, top: 22, name: 'The Velvet Mile',     view: { az: .3,  pol: 1.16, d: 86,  y: 6 } },
+  velvet:     { x: -55, z: 34,  r: 19, top: 22, name: 'The Velvet Mile',     view: { az: .5,  pol: 1.14, d: 92,  y: 5 } },
   chocolate:  { x: -72, z: -9,  r: 15, top: 12, name: 'Bittersweet',    view: { az: -.35, pol: 1.08, d: 70, y: 3 } },
   park:       { x: 47,  z: 43,  r: 25, top: 24, name: 'The Rio Estate',        view: { az: .3,  pol: 1.12, d: 98,  y: 6 } },
   gardens:    { x: 40,  z: -56, r: 20, top: 18, name: 'Evergreen',       view: { az: .2,  pol: 1.1,  d: 90,  y: 5 } },
@@ -90,7 +90,7 @@ export const kindAt = (x, z) => { let k = 'meadow'; for (const q of ZONES) if (r
 const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 
 /* ---------- the paint ---------- */
-export const PLAZAS = [[59, 2.5, 8], [-45, -48, 11], [-17, 74, 9], [-51, 38, 11], [-72, -9, 6.4], [53, 35, 8.5], [43, 52, 5], [40, -56, 10.5]];
+export const PLAZAS = [[59, 2.5, 8], [-45, -48, 11], [-17, 74, 9], [-51, 38, 11], [-72, -9, 6.4], [53, 35, 8.5], [43, 52, 5], [40, -56, 10.5], [-59, 58, 3.4], [-77.4, -11.8, 3.4], [-21, 77.6, 3], [79.2, -20.6, 3]];
 /* how far each spot is from the edge of a path (R: 0.5 = the edge), how the path is laid (G), how much grass grows (B) */
 export function groundKind(n, blocked, fields) {
   const D = new Float32Array(n * n).fill(4), q = SPAN / n, X = i => ((i + .5) / n - .5) * SPAN, Z = j => (.5 - (j + .5) / n) * SPAN;
