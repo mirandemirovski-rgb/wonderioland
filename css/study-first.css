@@ -26,3 +26,4 @@
 @media(max-width:1179px){.sbar h1{font-size:25px}#study .cl{padding:8px 14px}}
 @media(max-width:759px){.gate{padding:8px 20px 9px}.gate b{font-size:25px}.sfoot{gap:6px;left:8px;right:8px;justify-content:space-between}.sfoot .btn{padding:8px 12px;font-size:15px;min-height:44px}.sfoot .turn span{max-width:96px;overflow:hidden;text-overflow:ellipsis}.riob{max-width:252px;font-size:16px;padding:13px 15px}.ap{flex-basis:70px}.card{padding:0;place-items:end stretch}.card>div,.card.small>div{width:100%;border-radius:26px 26px 0 0;max-height:92dvh;padding:14px 18px calc(20px + var(--sb))}.card h2{font-size:29px}.apg{grid-template-columns:repeat(4,1fr)}}
 @media(max-height:560px){.sfoot{bottom:calc(var(--rail) + 4px)}.gate span{display:none}}
+#study .card .chips.slide{margin-inline:0;padding-inline:0}
