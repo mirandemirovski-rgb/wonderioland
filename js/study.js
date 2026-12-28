@@ -19,7 +19,7 @@ const SAY = { desk: 'morning laptop start πρωι γραφειο λαπτοπ',
 /* the second line of each sign: what it is for */
 const SIGN = { desk: 'start the day', week: 'your classes', marking: 'essays', mail: 'ready replies', pocket: 'quick notes', lecture: 'plan and slides', openers: 'ideas for class', refs: 'APA sources', lab: 'statistics', lessons: 'your pupils', english: 'for the girls', draw: 'draw by hand', write: 'your own texts', record: 'music while you work', wall: 'links and friends' };
 /* what is where, from left to right: the arrows say it */
-const PARTS = [[-.92, 'Draw and write'], [-.48, 'Books'], [0, 'Your day'], [.46, 'Research'], [.96, 'Class, music']];
+const PARTS = [[-.92, 'Draw, write'], [-.48, 'Books'], [0, 'Your day'], [.46, 'Research'], [.96, 'Class, music']];
 const svg = p => `<svg class="l" viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
 const I = { back: '<path d="M15 5l-7 7 7 7"/>', list: '<path d="M4 6h7v5H4zM13 6h7v5h-7zM4 14h7v5H4zM13 14h7v5h-7z"/>', find: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/>', heart: '<path d="M12 20S4 15 4 9a4 4 0 0 1 8-1.5A4 4 0 0 1 20 9c0 6-8 11-8 11z"/>', lamp: '<path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/>', mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M9 21h6"/>', l: '<path d="M15 5l-7 7 7 7"/>', r: '<path d="M9 5l7 7-7 7"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>', city: '<path d="M3 20h18M5 20V9l4-3v14M9 20h6V4l-3-1.500V20M15 20V9h4v11"/>' };
 export const isWork = id => ALL.includes(id);
@@ -37,7 +37,7 @@ export function createStudy({ enter, leave, view, find, hug, xmas, weak }) {
 
   function build() {
     root = el(`<section id="study" aria-label="The Studio" hidden><canvas class="r3" aria-hidden="true"></canvas><div class="tags"></div><button class="gate" type="button" data-city><b>WondeRioLand</b><span>Come in</span></button><div class="dim"></div>
-      <header class="sbar"><div class="who"><h1>Bubu’s Studio</h1><p class="date"></p></div><button class="btn back" type="button" data-room>${svg(I.back)}<span>Studio</span></button><button class="btn cl" type="button" data-claude>To Claude</button><div class="sub" role="group" aria-label="Neighbours"></div><label class="two">Next to it <select aria-label="A second tool"></select></label>
+      <header class="sbar"><div class="who"><h1>Bubu’s Studio</h1><p class="date"></p></div><button class="btn back" type="button" data-room>${svg(I.back)}<span>Studio</span></button><button class="btn cl" type="button" data-claude>To Claude</button><div class="sub" role="group" aria-label="Neighbours"></div><label class="two"><span>Next to it</span> <select aria-label="A second tool"></select></label>
         <div class="tl"><button class="ic riof" type="button" data-rio aria-label="Ask Rio" title="Ask Rio">${FACE}</button><button class="ic" type="button" data-find aria-label="Find anything" title="Find anything">${svg(I.find)}</button><button class="ic" type="button" data-hug aria-label="Hug me" title="Hug me">${svg(I.heart)}</button><button class="ic lampb" type="button" data-lampb>${svg(I.lamp)}</button></div></header>
       <div class="sheet"></div>
       <footer class="sfoot"><button class="btn g turn" type="button" data-turn="-1">${svg(I.l)}<span></span></button><button class="btn" type="button" data-all>${svg(I.list)}All tools</button><button class="btn g turn" type="button" data-turn="1"><span></span>${svg(I.r)}</button></footer>
@@ -75,8 +75,8 @@ export function createStudy({ enter, leave, view, find, hug, xmas, weak }) {
           const yaw = R?.yaw() || 0, k = PARTS.reduce((m, p, i) => Math.abs(p[0] - yaw) < Math.abs(PARTS[m][0] - yaw) ? i : m, 0); if (k !== part && !R?.turning()) turned(k);
           for (const o of all.filter(o => roomOf(o.id) || FREE[o.id]).sort((a, b) => !!FREE[a.id] - !!FREE[b.id] || Math.abs(a.x - W / 2) - Math.abs(b.x - W / 2))) {
             let n = L.get(o.id); const f = FREE[o.id]; if (!n) { n = el(f ? `<button type="button" class="tag vac" data-free-id="${o.id}" aria-label="${f[0]}, a free place"><span>Free place</span></button>` : `<button type="button" class="tag" data-tool="${o.id}">${roomOf(o.id).name}<small>${SIGN[o.id] || ''}</small></button>`); $('.tags', root).append(n); n.w = n.offsetWidth / 2; n.h = n.offsetHeight; L.set(o.id, n); }
-            let y = Math.max(top + n.h, o.y), on = o.on && o.x > n.w + 4 && o.x < W - n.w - 4 && y < floor; for (let k = 0; on && k < 4; k++) { const q = used.find(u => Math.abs(u[0] - o.x) < u[2] + n.w + 2 && y > u[1] - u[3] - 4 && y - n.h < u[1] + 4); if (!q) break; y = q[1] - q[3] - 5; if (y < top + n.h || k === 3 || o.y - y > 130) on = false; }
-            n.classList.toggle('on', on); n.tabIndex = on ? 0 : -1; if (on) used.push([o.x, y, n.w, n.h]); n.style.transform = `translate(${o.x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)`; n.style.setProperty('--h', Math.min(120, o.y - y + 12).toFixed(0) + 'px');
+            let y = Math.max(top + n.h, o.y), ox = Math.min(W - n.w - 6, Math.max(n.w + 6, o.x)), on = o.on && o.x > (f ? n.w + 4 : 14) && o.x < W - (f ? n.w + 4 : 14) && y < floor; for (let k = 0; on && k < 4; k++) { const q = used.find(u => Math.abs(u[0] - ox) < u[2] + n.w + 2 && y > u[1] - u[3] - 4 && y - n.h < u[1] + 4); if (!q) break; y = q[1] - q[3] - 5; if (y < top + n.h || k === 3 || o.y - y > 130) on = false; }
+            n.classList.toggle('on', on); n.tabIndex = on ? 0 : -1; if (on) used.push([ox, y, n.w, n.h]); n.style.transform = `translate(${ox.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)`; n.style.setProperty('--h', Math.min(120, o.y - y + 12).toFixed(0) + 'px');
           }
         } });
       hang();
@@ -105,8 +105,8 @@ export function createStudy({ enter, leave, view, find, hug, xmas, weak }) {
       else { if (!i && arg !== undefined && w.arg) w.arg(arg); if (was && w.wake) w.wake(); }
     });
     root.classList.toggle('duo', !!two); $('.cl', root).hidden = !claudeFor(cur);
-    const T = tabOf(cur); $('.sub', root).innerHTML = T[2].map(id => roomOf(id)).filter(Boolean).map(r => `<button class="chip" type="button" data-tool="${r.id}" aria-pressed="${r.id === cur}">${r.name}</button>`).join(''); const on = $('.sub [aria-pressed=true]', root); if (on) on.parentNode.scrollLeft = on.offsetLeft - 60;
-    $('.two select', root).innerHTML = `<option value="">Nothing</option>${ALL.filter(id => id !== cur && roomOf(id)).map(id => `<option value="${id}" ${id === two ? 'selected' : ''}>${roomOf(id).name}</option>`).join('')}`;
+    const T = tabOf(cur); $('.sub', root).innerHTML = T[2].map(id => roomOf(id)).filter(Boolean).map(r => `<button class="chip" type="button" data-tool="${r.id}" aria-pressed="${r.id === cur}">${r.name}</button>`).join(''); const on = $('.sub [aria-pressed=true]', root); if (on) { const q = on.parentNode; q.scrollLeft = on.offsetLeft + on.offsetWidth + 60 > q.clientWidth ? on.offsetLeft - 60 : 0; }
+    $('.two select', root).innerHTML = `<option value="">${innerWidth < 1501 ? "One tool" : "Nothing"}</option>${ALL.filter(id => id !== cur && roomOf(id)).map(id => `<option value="${id}" ${id === two ? 'selected' : ''}>${roomOf(id).name}</option>`).join('')}`;
   }
   function open(id, arg) { cur = id; rio.tool(); root.classList.add('open'); lay(arg); view(false); setTimeout(() => { if (cur && R) R.on(false); }, 60); pane(id).el.focus({ preventScroll: true }); dispatchEvent(new CustomEvent('study-tool', { detail: id })); return pane(id); }
   function go(id, arg) {

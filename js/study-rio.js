@@ -11,7 +11,7 @@ import { wish } from './study-free.js';
 import { quiz } from './study-quiz.js';
 
 const one = L => L[Math.floor(Math.random() * L.length)], X = '<svg class="l" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
-export const FACE = '<svg viewBox="0 0 64 60" aria-hidden="true"><path d="M8 29L3 4l21 10zM56 29l5-25-21 10z" fill="#d9772a"/><path d="M11 22L8 10l9 5zM53 22l3-12-9 5z" fill="#efb3a4"/><ellipse cx="32" cy="33" rx="25" ry="22" fill="#d9772a"/><path d="M35.500 12c2.500 5 2 10 2.500 15 1 5 5 8 13 10-2 10-9 15-19 15s-17-5-19-14c6 0 10-1 13-4 1.500 2 3.500 4 6 5l1.500-6c.500-7-1-14 2-21z" fill="#fff6ec"/><ellipse cx="21" cy="30" rx="4.600" ry="5.400" fill="#b9a53a"/><ellipse cx="43" cy="30" rx="4.600" ry="5.400" fill="#b9a53a"/><ellipse cx="21" cy="30" rx="2.200" ry="4.400" fill="#120a04"/><ellipse cx="43" cy="30" rx="2.200" ry="4.400" fill="#120a04"/><path d="M28.500 39h7L32 43z" fill="#e08377"/><path d="M32 43v2.500m0 0c-1.500 2.500-5 2.500-6 .3m6-.3c1.500 2.500 5 2.500 6 .3" stroke="#7a4a2c" stroke-width="1.300" fill="none" stroke-linecap="round"/></svg>';
+export const FACE = '<svg viewBox="0 0 64 60" aria-hidden="true"><path d="M10 26L9 3l17 11zM54 26l1-23-17 11z" fill="#d9772a"/><path d="M13 20l-1-11 8 6zM51 20l1-11-8 6z" fill="#efb3a4"/><ellipse cx="32" cy="33" rx="25" ry="22" fill="#d9772a"/><path d="M32 11c-3 9-4 14-9 20-6 7-9 9-7 15 3 7 10 9 16 9s13-2 16-9c2-6-1-8-7-15-5-6-6-11-9-20z" fill="#fff6ec"/><ellipse cx="21" cy="30" rx="4.600" ry="5.400" fill="#c98a1e"/><ellipse cx="43" cy="30" rx="4.600" ry="5.400" fill="#c98a1e"/><ellipse cx="21" cy="30" rx="2.200" ry="4.400" fill="#120a04"/><ellipse cx="43" cy="30" rx="2.200" ry="4.400" fill="#120a04"/><path d="M28.500 39h7L32 43z" fill="#e08377"/><path d="M32 43v2.500m0 0c-1.500 2.500-5 2.500-6 .3m6-.3c1.500 2.500 5 2.500 6 .3" stroke="#7a4a2c" stroke-width="1.300" fill="none" stroke-linecap="round"/></svg>';
 
 /* the other files of the land may not be there yet: then he simply says nothing about them */
 let guests = null, folk = null; import('./guests.js').then(m => guests = m).catch(() => {}); import('./folk.js').then(m => folk = m).catch(() => {});
@@ -56,6 +56,7 @@ export function news(d = new Date()) {
 
 /* ---------- where is it, how does it work ---------- */
 const HELP = [
+  ['Ask me something, Rio', 'quiz question ask film κουιζ', 'Five questions, Bubu. I already know I will like the answers.', 'Start', 'quiz'],
   ['How do I go to WondeRioLand?', 'land wonderioland city go μερος πολη', 'Touch the big window, Bubu. I am coming too.', 'Take me', 'land'],
   ['How do I move in the land?', 'move travel drag zoom turn κινηθω', 'One finger travels. Two fingers turn it and bring it closer. Touch a building and it opens.', 'Try it', 'land'],
   ['Where are my surprises?', 'surprise gift present letter δωρο εκπληξη γραμμα', 'New ones wait in the land as a small red parcel. The ones you opened are all in “From Dudu”.', 'Show me', 'room:dudu'],
@@ -68,7 +69,6 @@ const HELP = [
   ['When does my bus come?', 'bus oasa stop λεωφορειο σταση', 'The live times are on OASA, on your shelf. The Bus Office in the land has a story and a song for the ride.', 'The Bus Office', 'room:bus'],
   ['I am sad', 'sad tired stress bad hug λυπη κουραση αγκαλια στεναχωρ', 'Come here, Bubu. I am not going anywhere. And Dudu left something for you.', 'Hug me', 'hug'],
   ['Where is Paris?', 'paris παρις', 'On top of the books, as always. He heard you. You know how he is.', '', ''],
-  ['Ask me something, Rio', 'quiz question ask film κουιζ', 'Five questions, Bubu. I already know I will like the answers.', 'Start', 'quiz'],
 ];
 const CITY = { desk: '', bus: 'λεωφορειο', museum: 'photo photos picture φωτογραφια φωτογραφιες', club: 'game crossword sudoku puzzle παιχνιδι σταυρολεξο', screen: 'film series movie netflix ταινια σειρα', stage: 'music song μουσικη', kitchen: 'recipe cook συνταγη μαγειρεψω', calm: 'breathe relax rest ηρεμια χαλαρωσω', night: 'sleep good night καληνυχτα υπνος', words: 'translate translation language μεταφραση ιταλικα', comic: 'comic κομικ', letters: 'letter γραμμα', places: 'map trip ταξιδι χαρτης', hide: 'rio cat γατα' };
 /* finds the best answer among the help, the rooms and his apps */

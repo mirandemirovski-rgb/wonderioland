@@ -50,7 +50,7 @@ room('desk', 'station', 'Morning Desk', 'Classes, weather and reminders in 30 se
       <div class="board"><div class="brow h"><span>Time</span><span>Departure</span><span>Platform</span><span>Status</span></div>${rows || `<div class="brow" style="grid-template-columns:1fr">${flap('Nothing today. Enjoy.', wide ? 28 : 21)}</div>`}</div>
       ${isSample() ? '<p class="note" style="margin-top:8px">These are examples. Put the real ones in The Week.</p>' : ''}
       <div class="g3" style="margin-top:16px">
-        <div class="panel"><h3>Sky</h3>${m ? `<p class="big">${m.t}°</p><p>${m.lo}° to ${m.hi}°. Chance of rain ${m.rain}%.${m.rain > 45 ? ' Take the umbrella.' : ''}</p>` : '<p>The live Athens weather starts when the app has its own address.</p>'}</div>
+        <div class="panel"><h3>Sky</h3>${m ? `<p class="big">${m.t}°</p><p>${m.lo}° to ${m.hi}°. Chance of rain ${m.rain}%.${m.rain > 45 ? ' Take the umbrella.' : ''}</p>` : '<p>No weather from Athens right now. The window knows more than I do.</p>'}</div>
         <div class="panel"><h3>Do not forget</h3>${rem.map(r => `<p>${esc(r.t)}${r.date ? `, <b>${niceDate(r.date)}</b>` : ''}</p>`).join('') || '<p>No reminders. Suspicious, but nice.</p>'}<button class="btn g" type="button" data-o="pocket" style="margin-top:10px">Pocket</button></div>
         <div class="panel"><h3>From Dudu</h3><p>${esc(lineOfDay())}</p></div></div>
       ${pal(late ? 'sleep' : 'work', 120)}<h3>Quick doors</h3><div class="row">${[...(/^https:/.test(DATA.me['college portal'] || '') ? [['College portal', DATA.me['college portal']]] : []), ...C.LINKS].map(l => `<a class="btn g" href="${esc(l[1])}" target="_blank" rel="noopener">${l[0]}</a>`).join('')}</div>
