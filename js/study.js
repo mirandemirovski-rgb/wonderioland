@@ -66,7 +66,7 @@ export function createStudy({ enter, leave, view, find, hug, xmas, weak }) {
   /* ---------- the 3D room, with the labels on its objects ---------- */
   async function room3d() {
     if (R || plain) return; try {
-      const [{ createRoom }] = await Promise.all([import('./study-room.js'), document.fonts.load('60px "GFS Didot"').catch(() => {})]), L = new Map();
+      const [{ createRoom }] = await Promise.all([import('./study-room.js'), document.fonts.load('60px "Noto Serif Display"', 'Aμ').catch(() => {})]), L = new Map();
       R = createRoom($('.r3', root), { weak, xmas, onTap: id => { if (id === 'window') out(); else if (id === 'rio') rio.tap(); else if (id === 'paris') { R.wink(); toast('Paris closed his eyes. You were not here.'); } else if (FREE[id]) { buzz(8); freeCard(root, id); } else if (roomOf(id)) { buzz(8); go(id); } }, words: () => store.get('lasttext', ''),
         onLabels: (all, win, cat) => {
           if (win) frame(win); rio.place(cat); const W = innerWidth, H = innerHeight, G = $('.gate', root), used = [], floor = H - (bar.el.offsetHeight || 90) - 58, top = H * .1 + 40;
@@ -74,7 +74,7 @@ export function createStudy({ enter, leave, view, find, hug, xmas, weak }) {
           const b = rio.box(); if (b) used.push([b[0] + b[2] / 2, b[1] + b[3], b[2] / 2, b[3]]); if (cat.here && cat.on) used.push([cat.x, cat.y + cat.u * .4, cat.r * .8, cat.u * .6]);
           const yaw = R?.yaw() || 0, k = PARTS.reduce((m, p, i) => Math.abs(p[0] - yaw) < Math.abs(PARTS[m][0] - yaw) ? i : m, 0); if (k !== part && !R?.turning()) turned(k);
           for (const o of all.filter(o => roomOf(o.id) || FREE[o.id]).sort((a, b) => !!FREE[a.id] - !!FREE[b.id] || Math.abs(a.x - W / 2) - Math.abs(b.x - W / 2))) {
-            let n = L.get(o.id); const f = FREE[o.id]; if (!n) { n = el(f ? `<button type="button" class="tag vac" data-free-id="${o.id}" aria-label="${f[0]}, a free place">Free place</button>` : `<button type="button" class="tag" data-tool="${o.id}">${roomOf(o.id).name}<small>${SIGN[o.id] || ''}</small></button>`); $('.tags', root).append(n); n.w = n.offsetWidth / 2; n.h = n.offsetHeight; L.set(o.id, n); }
+            let n = L.get(o.id); const f = FREE[o.id]; if (!n) { n = el(f ? `<button type="button" class="tag vac" data-free-id="${o.id}" aria-label="${f[0]}, a free place"><span>Free place</span></button>` : `<button type="button" class="tag" data-tool="${o.id}">${roomOf(o.id).name}<small>${SIGN[o.id] || ''}</small></button>`); $('.tags', root).append(n); n.w = n.offsetWidth / 2; n.h = n.offsetHeight; L.set(o.id, n); }
             let y = Math.max(top + n.h, o.y), on = o.on && o.x > n.w + 4 && o.x < W - n.w - 4 && y < floor; for (let k = 0; on && k < 4; k++) { const q = used.find(u => Math.abs(u[0] - o.x) < u[2] + n.w + 2 && y > u[1] - u[3] - 4 && y - n.h < u[1] + 4); if (!q) break; y = q[1] - q[3] - 5; if (y < top + n.h || k === 3 || o.y - y > 130) on = false; }
             n.classList.toggle('on', on); n.tabIndex = on ? 0 : -1; if (on) used.push([o.x, y, n.w, n.h]); n.style.transform = `translate(${o.x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)`; n.style.setProperty('--h', Math.min(120, o.y - y + 12).toFixed(0) + 'px');
           }
