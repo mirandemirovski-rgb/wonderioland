@@ -56,6 +56,7 @@ export function news(d = new Date()) {
 
 /* ---------- where is it, how does it work ---------- */
 const HELP = [
+  ['Ask me something, Rio', 'quiz question ask film κουιζ', 'Five questions, Bubu. I already know I will like the answers.', 'Start', 'quiz'],
   ['How do I go to WondeRioLand?', 'land wonderioland city go μερος πολη', 'Touch the big window, Bubu. I am coming too.', 'Take me', 'land'],
   ['How do I move in the land?', 'move travel drag zoom turn κινηθω', 'One finger travels. Two fingers turn it and bring it closer. Touch a building and it opens.', 'Try it', 'land'],
   ['Where are my surprises?', 'surprise gift present letter δωρο εκπληξη γραμμα', 'New ones wait in the land as a small red parcel. The ones you opened are all in “From Dudu”.', 'Show me', 'room:dudu'],
@@ -68,7 +69,6 @@ const HELP = [
   ['When does my bus come?', 'bus oasa stop λεωφορειο σταση', 'The live times are on OASA, on your shelf. The Bus Office in the land has a story and a song for the ride.', 'The Bus Office', 'room:bus'],
   ['I am sad', 'sad tired stress bad hug λυπη κουραση αγκαλια στεναχωρ', 'Come here, Bubu. I am not going anywhere. And Dudu left something for you.', 'Hug me', 'hug'],
   ['Where is Paris?', 'paris παρις', 'On top of the books, as always. He heard you. You know how he is.', '', ''],
-  ['Ask me something, Rio', 'quiz question ask film κουιζ', 'Five questions, Bubu. I already know I will like the answers.', 'Start', 'quiz'],
 ];
 const CITY = { desk: '', bus: 'λεωφορειο', museum: 'photo photos picture φωτογραφια φωτογραφιες', club: 'game crossword sudoku puzzle παιχνιδι σταυρολεξο', screen: 'film series movie netflix ταινια σειρα', stage: 'music song μουσικη', kitchen: 'recipe cook συνταγη μαγειρεψω', calm: 'breathe relax rest ηρεμια χαλαρωσω', night: 'sleep good night καληνυχτα υπνος', words: 'translate translation language μεταφραση ιταλικα', comic: 'comic κομικ', letters: 'letter γραμμα', places: 'map trip ταξιδι χαρτης', hide: 'rio cat γατα' };
 /* finds the best answer among the help, the rooms and his apps */
