@@ -3,7 +3,7 @@
 import * as T from 'three';
 import { TAU, clamp, lerp, sm } from './land.js';
 
-export const SIZE = .5;                                   // about as tall as a street lamp
+export const SIZE = .42;                                   // about as tall as a street lamp
 const DAY = 240, MEET = 44, STEP = .44;                   // one round: a meeting, then a walk with three stops
 const STOPS = [[78, 22], [134, 24], [192, 20]];           // when a stop begins, how long it is
 const HIS = { bubu: ['read', 'stretch', 'coffee', 'music', 'stars', 'wave', 'photo'], dudu: ['guitar', 'photo', 'paint', 'wave', 'coffee', 'music', 'stars'] };
@@ -96,7 +96,7 @@ export function createBears({ roomy, open, mk, mat, scene, deck, along, way: W, 
   // a free place beside the path: on the sunny side if he can, on the other side if a tree was there first
   const spots = new Map(), spot = (u, side, w, want) => { const key = `${u.toFixed(1)}|${side}|${w}`; let o = spots.get(key); if (o == null) { o = side * .7; out: for (const q of [want, want * .8, 1]) for (const s of [side, -side]) if ([-w, 0, w].every(e => { const p = at(u + e, s * q); return roomy(p.x, p.z); })) { o = s * q; break out; } if (spots.size > 60) spots.clear(); spots.set(key, o); } return o; };
   // the meeting point moves a little along the path, to a place with room for four and a free view
-  const meets = new Map(), shiftOf = n => { let d = meets.get(n); if (d == null) { d = 0; const M = n * STEP % 1 * W.len; out: for (const strict of [1, 0]) for (let i = 0; i < 27; i++) { const e = (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 2.4, u = M + e, b = at(u, 0), [face, side] = south(b); if (![-2.5, -1.2, 0, 1.2, 2.5].every(q => { const p = at(u + q, side * 1.6); return roomy(p.x, p.z); })) continue; const p = at(u, side * 1.6); if (strict && !open(p.x, p.y, p.z, face + .25)) continue; d = e; break out; } if (meets.size > 40) meets.clear(); meets.set(n, d); } return d; };
+  const meets = new Map(), shiftOf = n => { let d = meets.get(n); if (d == null) { d = 0; const M = n * STEP % 1 * W.len; out: for (const strict of [1, 0]) for (let i = 0; i < 27; i++) { const e = (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 2.4, u = M + e, b = at(u, 0), [face, side] = south(b); if (![-2.5, -1.2, 0, 1.2, 2.5].every(q => { const p = at(u + q, side * 1.6); return roomy(p.x, p.z, 1.05); })) continue; const p = at(u, side * 1.6); if (strict && !open(p.x, p.y, p.z, face + .25)) continue; d = e; break out; } if (meets.size > 40) meets.clear(); meets.set(n, d); } return d; };
   const MP = n => (n * STEP % 1) * W.len + shiftOf(n);
   const MO = u => spot(u, south(at(u, 0))[1], 1.3, 1.6);                 // where a meeting takes place
   let own = null, act = {}, seen = {}, last = null;
@@ -104,7 +104,7 @@ export function createBears({ roomy, open, mk, mat, scene, deck, along, way: W, 
   function where(id, a) {
     const n = Math.floor(a / DAY), t = calm ? 28 : a - n * DAY, one = id === 'bubu' ? 1 : -1, len = W.len, M = MP(n), scene = calm ? 'coffee' : own?.scene || TOGETHER[n % TOGETHER.length];
     if (t < MEET) {
-      const mid = at(M, 0), [face] = south(mid), off = MO(M), side = Math.cos(face - mid.out) > 0 ? 1 : -1, hug = t < 11, gap = hug ? .4 : scene === 'dance' ? .52 : scene === 'family' ? 1.15 : .62, m0 = at(M, off), m = { ...m0, face, mid: m0 }, bye = t > MEET - 5;
+      const mid = at(M, 0), [face] = south(mid), off = MO(M), side = Math.cos(face - mid.out) > 0 ? 1 : -1, hug = t < 11, gap = hug ? .34 : scene === 'dance' ? .46 : scene === 'family' ? .98 : .54, m0 = at(M, off), m = { ...m0, face, mid: m0 }, bye = t > MEET - 5;
       if (scene === 'dance' && !hug && !bye) { const w = (t - 11) * .55 * sm(11, 14, t), c = Math.cos(w), s = Math.sin(w), x = m.x + Math.sin(m.dir + w) * -one * gap, z = m.z + Math.cos(m.dir + w) * -one * gap; return { x, z, face, mid: m0, y: deck(x, z) + .02, ry: m.dir + w + (one > 0 ? 0 : Math.PI), pose: 'dance', act: 'dance' }; }
       const q = { ...at(M - one * gap, off), face, mid: m0 }, near = m.dir + (one > 0 ? 0 : Math.PI); if (hug) return { ...q, ry: near, pose: t < 1.5 ? 'open' : 'hug', act: 'hug' };
       if (bye) return { ...q, ry: near, pose: 'wave', act: 'bye' };
@@ -136,7 +136,7 @@ export function createBears({ roomy, open, mk, mat, scene, deck, along, way: W, 
     for (const h of hearts) { if (h.t > 2.6) { h.m.visible = false; continue; } h.t += dt; const t = h.t; h.m.visible = t > 0; const p = h.c.g.position; h.m.position.set(p.x + h.o[0] + Math.sin(t * 3 + h.o[0] * 5) * .12, p.y + 2 + t * 1.05, p.z + h.o[1]); h.m.scale.setScalar(.34 * sm(0, .3, t) * (1 - sm(1.7, 2.6, t))); h.m.rotation.y = Math.sin(t * 2) * .5 + h.c.ry; }
   }
   return {
-    ...B, step, love, doing: id => act[id] || 'walk', family: () => family(clock()),
+    ...B, step, love, alone: [...new Set([...HIS.bubu, ...HIS.dudu])].filter(x => !TOGETHER.includes(x)), doing: id => act[id] || 'walk', family: () => family(clock()),
     /* he answers: a hug, a wave, a dance, hearts */
     tap(id, what, ry) { const c = B[id]; seen[id] = { t: performance.now() / 1000, do: what, x: c.g.position.x, z: c.g.position.z, ry: ry ?? c.ry }; if (what === 'open') love(c); },
     /* bring them together now, only on this phone */

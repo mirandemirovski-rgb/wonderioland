@@ -9,7 +9,7 @@ a{color:inherit}[hidden]{display:none!important}img{max-width:100%;display:block
 /* labels over the city */
 #labels{position:fixed;inset:0;pointer-events:none;overflow:hidden;transition:opacity .5s}
 #labels.off{opacity:0}
-.lab{position:absolute;left:0;top:0;pointer-events:auto;white-space:nowrap;font:400 17px/1 var(--did);color:#fff6ea;padding:9px 12px 16px;transform:translate(-50%,-100%);text-shadow:0 1px 10px #0b0820,0 0 3px #0b0820;opacity:0;transition:opacity .3s,color .2s;will-change:transform}
+.lab{position:absolute;touch-action:none;left:0;top:0;pointer-events:auto;white-space:nowrap;font:400 17px/1 var(--did);color:#fff6ea;padding:9px 12px 16px;transform:translate(-50%,-100%);text-shadow:0 1px 10px #0b0820,0 0 3px #0b0820;opacity:0;transition:opacity .3s,color .2s;will-change:transform}
 .lab.on{opacity:1}.lab:not(.on){pointer-events:none}.lab::after{content:"";position:absolute;left:50%;bottom:0;width:1px;height:13px;background:linear-gradient(#ffd9ac,transparent)}.lab:hover{color:#ffc98f}
 /* top */
 #top{position:fixed;left:0;right:0;top:0;padding:calc(18px + var(--st)) 22px 0;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;z-index:30}

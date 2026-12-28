@@ -1,118 +1,12 @@
 // The 3D land: light, weather, water, camera. The shape is in land.js, the worlds in worlds.js. No models, no downloaded textures.
 import * as T from 'three';
-import { DISTRICTS, RAIL, SPAN, TAU, clamp, coast, height, inland, lerp, paint, PATHS, riverW, riverX, rnd, rr, sm } from './land.js';
+import { DISTRICTS, RAIL, SPAN, TAU, clamp, coast, groundKind, height, inland, lerp, paint, pathDist, PATHS, riverW, riverX, rnd, rr, sm } from './land.js';
 import { Builder, addCat, buildFinds, buildWorlds, plant } from './worlds.js';
+import { KIND, createFlora, createGrass } from './flora.js';
+import { ENV, NOISE, cityFrag, cityVert, groundVert, landFrag, skyFrag, waterFrag } from './light.js';
 import { createLiving } from './living.js';
 export { DISTRICTS };
 
-/* ---------- shaders ---------- */
-const NOISE = `
-float h1(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
-float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}
-float fb(vec2 p){return ns(p)*.5+ns(p*2.1+7.)*.3+ns(p*4.3+3.)*.2;}`;
-const ENV = `
-uniform float uT,uNight,uSnow,uWet,uLit,uFD;uniform vec3 uSpec,uKey,uAmb,uFog,uLow,uDir,uTint;
-uniform sampler2D uSh;uniform mat4 uSM;uniform float uShK;
-float shade(vec3 w,vec3 n,float nl){if(uShK<.01)return 1.;vec4 q=uSM*vec4(w+n*.32,1.);if(abs(q.x-.5)>.499||abs(q.y-.5)>.499)return 1.;float z=q.z-.0009,s=0.;const float p=1./2048.;
-for(int i=0;i<5;i++){vec2 o=i==0?vec2(0.):vec2(i<3?-1.1:1.1,(i==1||i==3)?-1.1:1.1)*p;s+=step(z,texture2D(uSh,q.xy+o).r);}return mix(1.,s*.2,uShK);}
-vec3 fogged(vec3 c,vec3 w,vec3 cam){float d=distance(w,cam);float f=1.-exp(-pow(d*.0021*uFD,2.));float m=exp(-max(w.y,0.)*.13)*(1.-exp(-d*.0016))*.42*uFD;f=clamp(f+m*(1.-f),0.,1.);return mix(c,mix(uFog,uLow,.25),f);}`;
-
-const cityVert = `
-attribute vec3 aC;attribute vec2 aF;attribute vec3 aW;
-varying vec3 vC,vN,vP;varying vec2 vF;flat varying vec3 vW;
-uniform float uT;
-void main(){vC=aC;vF=aF;vW=aW;vec4 w=modelMatrix*vec4(position,1.);if(aW.x>8.5)w.xz+=vec2(sin(uT*1.3+w.x*.35+w.z*.2),cos(uT*1.1+w.z*.4))*.045*(w.y>1.?min(w.y,4.)*.6:.3);vP=w.xyz;vN=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*w;}`;
-const cityFrag = NOISE + ENV + `
-varying vec3 vC,vN,vP;varying vec2 vF;flat varying vec3 vW;
-void main(){
-  vec3 n=normalize(vN),v=normalize(cameraPosition-vP);
-  float dif=max(dot(n,uDir),0.),hemi=n.y*.5+.5;dif*=shade(vP,n,dif);
-  vec3 alb=vC*(.86+.28*fb(vP.xz*.6+vP.y*.4));
-  vec3 e=vec3(0.);float glass=0.;
-  if(vW.x>.5&&vW.x<8.5&&vF.y>=0.){
-    vec2 sz=vW.x<1.5?vec2(1.,1.5):vW.x<2.5?vec2(1.,2.6):vW.x<3.5?vec2(.8,1.15):vec2(1.6,1.6);
-    vec2 g=vF/sz,id=floor(g),q=fract(g);vec2 fw=fwidth(g);float k=smoothstep(1.1,.45,max(fw.x,fw.y));
-    vec2 pad=vW.x<2.5?vec2(.24,.2):vW.x<3.5?vec2(.2,.2):vec2(.07,.07);
-    vec2 aa=fw*.8+.015;
-    vec2 b=smoothstep(pad-aa,pad+aa,q)*smoothstep(pad-aa,pad+aa,1.-q);float in_=b.x*b.y;
-    float s=h1(id+floor(vW.y*13.7)+.5);
-    float tick=floor(uT*.05+s*9.);float on=h1(id*1.7+vW.y+mod(tick,17.));
-    float floorOn=step(.86,h1(vec2(id.y,vW.y)));
-    float lit=step(on,(vW.x>3.5?.93:.34+.3*floorOn)*uLit);
-    vec3 warm=mix(vec3(1.,.66,.34),vec3(1.,.84,.62),s);
-    warm=mix(warm,vec3(1.,.42,.46),step(.93,fract(s*7.3)));warm=mix(warm,vec3(.5,.78,1.),step(.95,fract(s*13.1)));
-    float shade=.65+.5*q.y;float cur=step(fract(s*31.),.35)*step(q.x,.5)*.5;
-    vec3 room=warm*shade*(1.-cur)*(.55+1.1*fract(s*5.1));
-    float avg=(1.-2.*pad.x)*(1.-2.*pad.y);
-    float li=mix(avg*.42*uLit,in_*lit,k);
-    e+=room*li*uNight*1.75;
-    glass=mix(avg*.6,in_,k);
-    alb=mix(alb,vec3(.045,.06,.085),glass*.85);
-    alb*=1.-.25*(1.-in_)*step(.5,fract(g.y))*k*.4;
-  }
-  float ao=mix(.72,1.,smoothstep(0.,5.,vP.y));
-  vec3 c=alb*(uAmb*(.5+.72*hemi)*ao+uKey*dif);if(vW.x>8.5)c+=alb*uKey*.16*pow(max(dot(-v,uDir),0.),2.);
-  c+=alb*vec3(1.,.52,.26)*uNight*uLit*.95*exp(-max(vP.y,0.)*.24)*(1.-.4*hemi);
-  vec3 r=reflect(-v,n);float fr=pow(1.-max(dot(n,v),0.),4.);
-  c+=glass*mix(uFog,uAmb,.4)*(.12+.55*fr)+glass*uKey*pow(max(dot(r,uDir),0.),40.)*1.4;
-  c+=fr*uFog*.16;
-  float sn=smoothstep(.35,.8,n.y)*uSnow*smoothstep(.05,.45,fb(vP.xz*.35)+.35);
-  c=mix(c,vec3(.86,.9,1.)*(uAmb*1.05+uKey*max(dif,.12)*.8+vec3(1.,.6,.35)*uNight*.10*exp(-vP.y*.2)),sn*.9);
-  c+=e;
-  if(vW.z>0.)c+=vC*vW.z*mix(.35,1.,uNight)*(.35+.65*uLit);
-  gl_FragColor=vec4(fogged(c,vP,cameraPosition),1.);
-}`;
-
-const groundVert = `uniform mat4 uRM;varying vec3 vP,vN;varying vec4 vR;varying vec2 vU;
-void main(){vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;vN=normal;vU=vec2(w.x/260.+.5,.5-w.z/260.);vR=uRM*w;gl_Position=projectionMatrix*viewMatrix*w;}`;
-const landFrag = NOISE + ENV + `
-uniform sampler2D uAlb,uLight,uMask,uRef;uniform float uHasRef;varying vec3 vP,vN;varying vec4 vR;varying vec2 vU;
-void main(){
-  vec3 n=normalize(vN);vec3 a=texture2D(uAlb,vU).rgb;vec3 l=texture2D(uLight,vU).rgb;float m=texture2D(uMask,vU).r;
-  a*=.86+.28*fb(vP.xz*2.3);a=mix(a,vec3(.27,.25,.23)*(.7+.6*fb(vP.xz*.9+vP.y)),smoothstep(.72,.5,n.y)*step(1.5,vP.y));
-  a*=mix(.62,1.,smoothstep(-.95,.15,vP.y));
-  vec3 v=normalize(cameraPosition-vP);float fr=pow(1.-max(v.y,0.),3.);
-  float dif=max(dot(n,uDir),0.);dif*=shade(vP,n,dif);
-  vec3 c=a*(uAmb*(.6+.5*n.y)+uKey*dif);
-  float sn=uSnow*smoothstep(.25,.6,fb(vP.xz*.4)+.25)*(1.-m*.7)*smoothstep(.55,.8,n.y);
-  c=mix(c,vec3(.8,.85,1.)*(uAmb*.95+uKey*max(dif,.08)*.8),sn*.85);
-  c+=l*(a*.75+.12)*uNight*uLit*1.9;
-  float pud=smoothstep(.42,.62,fb(vP.xz*.16));float w=m*(.25+.75*pud)*uWet*.8*step(vP.y,1.3);
-  vec2 o=(vec2(ns(vP.xz*3.),ns(vP.xz*3.+9.))-.5)*.35;
-  if(uHasRef>.5){vec3 r=texture2D(uRef,(vR.xy+o*(1.6-pud))/vR.w).rgb;c=mix(c,r,clamp(w*(.22+.8*fr),0.,.8));}
-  gl_FragColor=vec4(fogged(c,vP,cameraPosition),1.);
-}`;
-const waterFrag = NOISE + ENV + `
-uniform sampler2D uRef,uMask;uniform float uHasRef;varying vec3 vP;varying vec4 vR;varying vec2 vU;
-void main(){
-  vec3 v=normalize(cameraPosition-vP);float d=distance(vP,cameraPosition);
-  vec2 p=vP.xz;float t=uT*.35;float ease=1./(1.+d*.004);
-  vec2 g=vec2(fb(p*.22+vec2(t*.5,t*.3))-fb(p*.22+vec2(.6,0.)+vec2(t*.5,t*.3)),fb(p*.22+vec2(t*.5,t*.3))-fb(p*.22+vec2(0.,.6)+vec2(t*.5,t*.3)));
-  g+=.35*vec2(ns(p*1.3+t*2.)-.5,ns(p*1.3-t*1.7+4.)-.5)*ease;
-  vec3 n=normalize(vec3(g.x*.55*ease,1.,g.y*.55*ease));
-  float fr=.06+.94*pow(1.-max(dot(n,v),0.),4.2);
-  float sh=(vU.x>0.&&vU.x<1.&&vU.y>0.&&vU.y<1.)?texture2D(uMask,vU).g:0.;vec3 deep=mix(vec3(.02,.2,.34),vec3(.008,.02,.045),uNight);deep=mix(deep,mix(vec3(.09,.62,.62),vec3(.02,.1,.13),uNight),smoothstep(.05,.95,sh)*mix(.85,.45,uNight));
-  vec3 sky=mix(uFog,uLow,.35);vec3 r=sky;
-  if(uHasRef>.5)r=texture2D(uRef,(vR.xy+g*vec2(3.4,9.)*(.6+.4*ease))/vR.w).rgb;
-  vec3 c=mix(deep*(uAmb*.85+uKey*.28+.05),r,clamp(fr*1.25+.1,0.,.92));float fo=smoothstep(.80,.93,sh+.09*fb(p*.8+t)+.03*sin(uT*.8+p.x*.1));fo*=1.-smoothstep(.94,.99,sh);c+=fo*(uAmb+uKey*.35)*.2*(.4+.6*fb(p*1.9-t));
-  vec3 h=normalize(v+uSpec);c+=mix(uKey,vec3(.9,.82,.75),uNight)*pow(max(dot(n,h),0.),mix(300.,900.,uNight))*2.2;
-  gl_FragColor=vec4(fogged(c,vP+vec3(0.,3.,0.),cameraPosition),1.);
-}`;
-const skyFrag = NOISE + `
-uniform float uT,uNight,uCloud,uMir;uniform vec3 uTop,uMid,uLow,uFog,uDir,uKey,uMoon;varying vec3 vD;
-void main(){
-  vec3 d=normalize(vD);float y=max(d.y,-.03);
-  vec3 c=mix(uLow,uMid,smoothstep(.015,.15,y));c=mix(c,uTop,smoothstep(.09,.5,y));c=mix(mix(uFog,uLow,.25),c,smoothstep(-.004,.03,d.y));
-  vec2 sp=vec2(atan(d.z,d.x)*62.,d.y*88.);vec2 i=floor(sp),f=fract(sp)-.5;float s=h1(i);
-  float st=smoothstep(.13,.0,length(f-(vec2(h1(i+3.),h1(i+5.))-.5)*.6))*step(.915,s)*(.45+.55*sin(uT*(1.+s*2.)+s*60.));
-  c+=st*uNight*uNight*vec3(.95,.95,1.)*smoothstep(.03,.2,y)*(1.-uCloud*.9)*1.3;
-  float sun=max(dot(d,uDir),0.);c+=uKey*(pow(sun,900.)*4.+pow(sun,18.)*.14)*(1.-uNight);
-  float mo=dot(d,uMoon);float disc=smoothstep(.99915,.99925,mo);vec2 mp=(d.xy-uMoon.xy)*70.;
-  c+=uNight*(1.-uCloud*.7)*smoothstep(-.02,.02,d.y)*(disc*(1.-uMir)*vec3(1.,.95,.86)*(1.25-.5*fb(mp+4.))+vec3(.55,.55,.8)*(pow(max(mo,0.),500.)*.5+pow(max(mo,0.),40.)*.09));
-  vec2 q=d.xz/(max(d.y,.0)+.16);float cl=fb(q*1.1+uT*.006);cl=smoothstep(.62-.34*uCloud,.98-.2*uCloud,cl)*smoothstep(.02,.16,y);
-  c=mix(c,mix(uLow,uMid,.45)*(1.05-.2*uNight)+.05*uKey,cl*(.38+.45*uCloud));
-  gl_FragColor=vec4(c,1.);
-}`;
 const ptVert = `
 attribute vec3 aC;attribute vec2 aS;uniform float uT,uPx,uNight,uLit;varying vec3 vC;varying float vA;
 void main(){vec4 m=modelViewMatrix*vec4(position,1.);vC=aC;float d=-m.z;
@@ -132,9 +26,9 @@ const L = (o) => { for (const k of ['top', 'mid', 'low', 'fog', 'key', 'amb']) o
 const PAL = [
   L({ a: -14, top: '#080b20', mid: '#1b1c44', low: '#6a3a5c', fog: '#241f42', key: '#8fa6e8', ki: .5, amb: '#2c3163', n: 1 }),
   L({ a: -6, top: '#141f4c', mid: '#584a8c', low: '#f0846a', fog: '#5b426f', key: '#ff9d86', ki: .5, amb: '#4b4a88', n: .96 }),
-  L({ a: 2, top: '#3b5796', mid: '#b98a9e', low: '#ffb877', fog: '#b98793', key: '#ff9f5e', ki: 1.25, amb: '#6b6f9c', n: .55 }),
-  L({ a: 11, top: '#3a86d4', mid: '#93cbee', low: '#ffe9c6', fog: '#c4dbe4', key: '#ffdca6', ki: 1.35, amb: '#7f9ac4', n: .04 }),
-  L({ a: 34, top: '#2f86dc', mid: '#8fd0f4', low: '#eaf6f4', fog: '#c0e0ec', key: '#fff2d8', ki: 1.5, amb: '#7fa0c8', n: 0 }),
+  L({ a: 2, top: '#3b5796', mid: '#b98a9e', low: '#ffb877', fog: '#b98793', key: '#ff9f5e', ki: 1.35, amb: '#6b6f9c', n: .55 }),
+  L({ a: 11, top: '#1f6fd0', mid: '#6fbaf0', low: '#ffe6bd', fog: '#a9d3ea', key: '#ffd592', ki: 1.75, amb: '#7189bd', n: .03 }),
+  L({ a: 28, top: '#1666d2', mid: '#58b2f2', low: '#d4effb', fog: '#9fd2ee', key: '#ffe9bd', ki: 2.05, amb: '#6f8fc4', n: 0 }),
 ];
 
 /* ---------- the city itself ---------- */
@@ -142,14 +36,15 @@ export function createCity(canvas, { onTap, onLabels, onTravel, calm = false, qu
   const R = new T.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', alpha: false });
   R.outputColorSpace = T.LinearSRGBColorSpace; R.info.autoReset = true;
   const scene = new T.Scene(), cam = new T.PerspectiveCamera(28, 1, 3, 9000), mir = new T.PerspectiveCamera();
-  const U = { uT: { value: 0 }, uNight: { value: 1 }, uSnow: { value: 0 }, uWet: { value: .7 }, uFD: { value: 1 }, uSpec: { value: new T.Vector3(0, 1, 0) }, uLit: { value: 1 }, uKey: { value: new T.Color() }, uAmb: { value: new T.Color() }, uFog: { value: new T.Color() }, uLow: { value: new T.Color() }, uDir: { value: new T.Vector3(0, 1, 0) }, uTint: { value: new T.Color(1, 1, 1) }, uTop: { value: new T.Color() }, uMid: { value: new T.Color() }, uMoon: { value: new T.Vector3(-.24, .078, -.95).normalize() }, uCloud: { value: .2 }, uMir: { value: 0 }, uRM: { value: new T.Matrix4() }, uRef: { value: null }, uHasRef: { value: 0 }, uPx: { value: 1000 }, uSh: { value: null }, uSM: { value: new T.Matrix4() }, uShK: { value: 0 } };
+  const U = { uT: { value: 0 }, uNight: { value: 1 }, uSnow: { value: 0 }, uWet: { value: .7 }, uFD: { value: 1 }, uSpec: { value: new T.Vector3(0, 1, 0) }, uLit: { value: 1 }, uKey: { value: new T.Color() }, uAmb: { value: new T.Color() }, uFog: { value: new T.Color() }, uLow: { value: new T.Color() }, uDir: { value: new T.Vector3(0, 1, 0) }, uTint: { value: new T.Color(1, 1, 1) }, uTop: { value: new T.Color() }, uMid: { value: new T.Color() }, uMoon: { value: new T.Vector3(-.24, .078, -.95).normalize() }, uCloud: { value: .2 }, uMir: { value: 0 }, uRM: { value: new T.Matrix4() }, uRef: { value: null }, uHasRef: { value: 0 }, uPx: { value: 1000 }, uSh: { value: null }, uSM: { value: new T.Matrix4() }, uShK: { value: 0 }, uSh2: { value: null }, uSM2: { value: new T.Matrix4() }, uShN: { value: 0 }, uHgt: { value: null } };
+  const small = light || quality === 'low' || Math.min(screen.width, screen.height) < 700;
   const mat = new T.ShaderMaterial({ vertexShader: cityVert, fragmentShader: cityFrag, uniforms: U });
-  const noMirror = [], { B, green, lights, lamps, keep, signs, chimneys, fields, mills, TW, deck } = buildWorlds({ xmas, thin: quality === 'low' || light });
+  const noMirror = [], { B, dry, onBridge, plants, lights, lamps, keep, signs, chimneys, fields, mills, TW, deck } = buildWorlds({ xmas, thin: quality === 'low' || light || small });
   { // far islets, so the sea is not empty
     for (const [x, z, r] of [[124, 58, 7], [-128, -40, 9], [-118, 82, 5]]) { B.raw(new T.IcosahedronGeometry(1, 2), B.at(x, -1.6, z, r, 2.6, r * .8), '#ecd9a0'); B.raw(new T.IcosahedronGeometry(1, 1), B.at(x, -.9, z, r * .7, 2.9, r * .55), '#6fb04c'); for (let i = 0; i < 4; i++) plant(B, 'palm', x + (i - 1.5) * r * .24, z + (i % 2 - .5) * r * .3, 1.2, { y: 1.5 }); } }
 
-  const cityMesh = new T.Mesh(B.geo(), mat); cityMesh.layers.enable(1); scene.add(cityMesh);
-  const greens = new T.Mesh(green.geo(), mat); greens.layers.enable(1); scene.add(greens); if (light || quality === 'low') noMirror.push(greens);
+  /* the buildings, cut into squares, so only the squares in view are drawn */
+  const chunks = B.chunks(38).map(g => { const m = new T.Mesh(g, mat); m.layers.enable(1); scene.add(m); return m; });
 
   /* rotating wheel */
   const WB = new Builder(); const cabinGlow = [];
@@ -176,17 +71,26 @@ export function createCity(canvas, { onTap, onLabels, onTravel, calm = false, qu
 
   /* the places where Rio likes to sleep */
   const on = (x, z, a, up = 0) => [x, height(x, z) + up, z, a];
-  const SPOTS = [[-17, TW.bubu.g + (TW.bubu.y - TW.bubu.g) * .305 + 1.6, 3.7, 0], [17, TW.dudu.g + (TW.dudu.y - TW.dudu.g) * .305 + 1.6, 3.7, 0], on(-20, 83, .4), [riverX(28.6), 2.1, 28.6, .6], on(57, 6, .4)];
 
-  /* the ground: one soft mesh with hills, painted with three textures (colour, night light, wetness) */
-  const art = paint(quality === 'low' ? 1536 : 2048, { fields, keep, lamps, lights, xmas });
+  /* how high something stands at each place, so nobody sits inside a tree and the camera can find a free view */
+  const TN = 400, TS = .6, tops = new Float32Array(TN * TN).fill(-9), cellOf = v => clamp(Math.floor(v / TS + TN / 2), 0, TN - 1);
+  for (const m of chunks) { const A = m.geometry.attributes.position.array, I = m.geometry.index.array; for (let i = 0; i < I.length; i += 3) { const a = I[i] * 3, b = I[i + 1] * 3, c = I[i + 2] * 3, y = Math.max(A[a + 1], A[b + 1], A[c + 1]), x1 = cellOf(Math.max(A[a], A[b], A[c])), z1 = cellOf(Math.max(A[a + 2], A[b + 2], A[c + 2])), x0 = cellOf(Math.min(A[a], A[b], A[c])), z0 = cellOf(Math.min(A[a + 2], A[b + 2], A[c + 2])); if (x1 - x0 > 30 || z1 - z0 > 30) continue; for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) if (tops[z * TN + x] < y) tops[z * TN + x] = y; } }
+  const topAt = (x, z) => tops[cellOf(z) * TN + cellOf(x)];
+
+  /* the ground: one soft mesh with hills. Its colour, its paths and its night light are painted; stones and grass are drawn on top by light.js and flora.js */
+  const art = paint(quality === 'low' ? 1024 : 1536, { fields, keep, lamps, lights, xmas });
   const tex = (c, srgb) => { const t = new T.CanvasTexture(c); if (srgb) t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t; };
-  const maskT = { value: tex(art.mask) }, landMat = new T.ShaderMaterial({ vertexShader: groundVert, fragmentShader: landFrag, uniforms: { ...U, uAlb: { value: tex(art.albedo, 1) }, uLight: { value: tex(art.light, 1) }, uMask: maskT } });
+  const data = (a, n, fmt, type, srgb) => { const t = new T.DataTexture(a, n, n, fmt, type); t.minFilter = t.magFilter = T.LinearFilter; if (srgb) t.colorSpace = T.SRGBColorSpace; t.needsUpdate = true; return { value: t }; };
+  const KN = small ? 768 : 1024, gk = groundKind(KN, (x, z) => topAt(x, z) > height(x, z) + .2, fields), maskT = { value: tex(art.mask) }, GU = { uAlb: { value: tex(art.albedo, 1) }, uLight: { value: tex(art.light, 1) }, uKind: data(gk.kind, KN, T.RGBAFormat, T.UnsignedByteType), uPave: data(gk.pave, gk.m, T.RGBAFormat, T.UnsignedByteType, 1) };
+  const landMat = new T.ShaderMaterial({ vertexShader: groundVert, fragmentShader: landFrag, uniforms: { ...U, ...GU, uMask: maskT } });
   { const N = 250, D = 228, g = new T.PlaneGeometry(D, D, N, N).rotateX(-Math.PI / 2), P = g.attributes.position, Q = g.attributes.normal, H = new Float32Array(P.count), st = D / N, keepI = [];
     for (let i = 0; i < P.count; i++) { H[i] = height(P.getX(i), P.getZ(i)); P.setY(i, H[i]); }
+    U.uHgt.value = data(Uint16Array.from(H, T.DataUtils.toHalfFloat), N + 1, T.RedFormat, T.HalfFloatType).value;
     for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) { const k = j * (N + 1) + i, dx = H[j * (N + 1) + Math.min(N, i + 1)] - H[j * (N + 1) + Math.max(0, i - 1)], dz = H[Math.min(N, j + 1) * (N + 1) + i] - H[Math.max(0, j - 1) * (N + 1) + i], l = Math.hypot(dx, 2 * st, dz); Q.setXYZ(k, -dx / l, 2 * st / l, -dz / l); }
     const I = g.index; for (let i = 0; i < I.count; i += 3) { const a = I.getX(i), b = I.getX(i + 1), c = I.getX(i + 2); if (Math.max(H[a], H[b], H[c]) > -2) keepI.push(a, b, c); } g.setIndex(keepI);
     const land = new T.Mesh(g, landMat); land.layers.enable(1); scene.add(land); noMirror.push(land); }
+  const flora = createFlora({ scene, plants, mat, phone: small, noMirror }), grass = createGrass({ scene, U, G: GU, env: NOISE + ENV, phone: small, noMirror });
+  for (const p of plants) { const k = KIND[p.k]; if (!k[2]) continue; const r = k[1] * p.s * .85, y = p.y + k[0] * p.s; for (let z = cellOf(p.z - r); z <= cellOf(p.z + r); z++) for (let x = cellOf(p.x - r); x <= cellOf(p.x + r); x++) if (tops[z * TN + x] < y) tops[z * TN + x] = y; }
   const water = new T.Mesh(new T.CircleGeometry(7000, 96).rotateX(-Math.PI / 2), new T.ShaderMaterial({ vertexShader: groundVert, fragmentShader: waterFrag, uniforms: { ...U, uMask: maskT } })); water.position.y = -.9; scene.add(water); noMirror.push(water);
   const sky = new T.Mesh(new T.SphereGeometry(8000, 32, 20), new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, uniforms: U, vertexShader: 'varying vec3 vD;void main(){vD=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: skyFrag })); sky.renderOrder = -1; scene.add(sky);
 
@@ -206,16 +110,18 @@ export function createCity(canvas, { onTap, onLabels, onTravel, calm = false, qu
   const along = (w, u) => { u = ((u % w.len) + w.len) % w.len; let a = 0, b = w.q.length; while (b - a > 1) { const m = (a + b) >> 1; if (w.d[m] <= u) a = m; else b = m; } const p = w.q[a], q = w.q[(a + 1) % w.q.length], t = (u - w.d[a]) / (w.d[a + 1] - w.d[a] || 1); return [lerp(p[0], q[0], t), lerp(p[1], q[1], t)]; };
   for (let i = 0; i < 70; i++) { const k = i % 3; tp.push({ k, u: rnd() * WAY[k].len, v: (i % 2 ? 1 : -1) * rr(.5, 1.1) }); traf.push([0, .5, 0, 1, .72, .42, 1.9]); }
   const traffic = mkPts(traf);
-  /* how high something stands at each place, so nobody sits inside a tree and the camera can find a free view */
-  const TN = 400, TS = .6, tops = new Float32Array(TN * TN).fill(-9), cellOf = v => clamp(Math.floor(v / TS + TN / 2), 0, TN - 1);
-  for (const m of [cityMesh, greens]) { const A = m.geometry.attributes.position.array, I = m.geometry.index.array; for (let i = 0; i < I.length; i += 3) { const a = I[i] * 3, b = I[i + 1] * 3, c = I[i + 2] * 3, y = Math.max(A[a + 1], A[b + 1], A[c + 1]), x1 = cellOf(Math.max(A[a], A[b], A[c])), z1 = cellOf(Math.max(A[a + 2], A[b + 2], A[c + 2])), x0 = cellOf(Math.min(A[a], A[b], A[c])), z0 = cellOf(Math.min(A[a + 2], A[b + 2], A[c + 2])); if (x1 - x0 > 30 || z1 - z0 > 30) continue; for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) if (tops[z * TN + x] < y) tops[z * TN + x] = y; } }
-  const topAt = (x, z) => tops[cellOf(z) * TN + cellOf(x)];
-  const roomy = (x, z, r = .7) => { const y = deck(x, z) + .45; for (const [a, b] of [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]]) if (topAt(x + a, z + b) > y) return false; return true; };
+  /* what stands low on the ground, in small squares: walls, posts, trunks. Nobody may step in there */
+  const LN = 600, LS = .4, low_ = new Uint8Array(LN * LN), lc = v => clamp(Math.floor(v / LS + LN / 2), 0, LN - 1), mark = (g, dx = 0, dy = 0, dz = 0, s = 1) => { const A = g.attributes.position.array, I = g.index.array; for (let i = 0; i < I.length; i += 3) { const a = I[i] * 3, b = I[i + 1] * 3, c = I[i + 2] * 3, X = [A[a], A[b], A[c]].map(v => v * s + dx), Y = [A[a + 1], A[b + 1], A[c + 1]].map(v => v * s + dy), Z = [A[a + 2], A[b + 2], A[c + 2]].map(v => v * s + dz), x0 = lc(Math.min(...X)), x1 = lc(Math.max(...X)), z0 = lc(Math.min(...Z)), z1 = lc(Math.max(...Z)); if (x1 - x0 > 45 || z1 - z0 > 45) continue; const g0 = deck((X[0] + X[1] + X[2]) / 3, (Z[0] + Z[1] + Z[2]) / 3); if (Math.min(...Y) > g0 + 1.9 || Math.max(...Y) < g0 + .4) continue; for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) low_[z * LN + x] = 1; } };
+  for (const m of chunks) mark(m.geometry); for (const f of finds) mark(f.geo, f.x, f.y, f.z, .82); for (const p of plants) { const r = Math.max(KIND[p.k][2] * p.s, 0); if (r > .1) for (let z = lc(p.z - r); z <= lc(p.z + r); z++) for (let x = lc(p.x - r); x <= lc(p.x + r); x++) low_[z * LN + x] = 1; }
+  for (let j = 0; j < LN; j++) for (let i = 0; i < LN; i++) if (low_[j * LN + i] && onBridge((i + .5 - LN / 2) * LS, (j + .5 - LN / 2) * LS)) low_[j * LN + i] = 0;
+  const clear = (x, z, r = .32) => { for (const [a, b] of [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]]) if (low_[lc(z + b) * LN + lc(x + a)] || !dry(x + a, z + b)) return false; return true; };
+  const roomy = (x, z, r = .7) => { const y = deck(x, z) + .45; for (const [a, b] of [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]]) if (topAt(x + a, z + b) > y) return false; return clear(x, z, r); };
   /* how much of the line from him to the camera is free (1 = all of it) */
   const free = (x, y, z, az, pol, d) => { const sp = Math.sin(pol); for (let q = 1.2; q < d; q += .5) { const X = x + Math.sin(az) * sp * q, Z = z + Math.cos(az) * sp * q, Y = y + Math.cos(pol) * q; if (Math.max(topAt(X, Z), height(X, Z)) > Y - .25) return q / d; } return 1; };
   const bestView = (c, az, d) => { let best = null, bs = -9; for (const pol of [1.16, 1, .84, .66, .45]) for (let i = 0; i < 16; i++) { const a = az + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * TAU / 16, f = free((c.mid || c.g.position).x, c.g.position.y + .6, (c.mid || c.g.position).z, a, pol, d + .8), s = f * 3 - Math.ceil(i / 2) * .14 - (1.16 - pol) * .9 + (f === 1 ? 1.4 : 0); if (s > bs) { bs = s; best = [a, pol]; } } return best; };
   let lookT = 0, wasMid = false;
-  const pets = createLiving({ roomy, open: (x, y, z, az) => [1.16, 1, .84].some(p => free(x, y + .6, z, az, p, 16) === 1), mk, mat, scene, deck, along, WAY, cars, spots: SPOTS, noMirror, calm });
+  const calm_ = (x, z, a) => { for (let i = 0; i < 300; i++) { const r = .3 * Math.sqrt(i), X = x + Math.cos(i * 2.4) * r, Z = z + Math.sin(i * 2.4) * r; if ([[-1, 0], [0, 0], [1.3, .1], [0, 1.2], [-1, 1], [1.3, 1.3]].every(([u, v]) => clear(X + u, Z + v, .4)) && pathDist(X, Z) > 2 && free(X, height(X, Z) + .6, Z, a + .3, 1.1, 12) === 1) return on(X, Z, a); } return on(x, z, a); }; const SPOTS = [[-17, TW.bubu.g + (TW.bubu.y - TW.bubu.g) * .305 + 1.6, 3.7, 0], [17, TW.dudu.g + (TW.dudu.y - TW.dudu.g) * .305 + 1.6, 3.7, 0], calm_(-9.5, 82, .4), [riverX(28.6), 2.1, 28.6, .6], calm_(56, 7.5, .4)];
+  const pets = createLiving({ roomy: (x, z, r) => roomy(x, z, r) && clear(x, z, .45), clear, open: (x, y, z, az) => [1.16, 1, .84].some(p => free(x, y + .6, z, az, p, 16) === 1), mk, mat, scene, deck, along, WAY, cars, spots: SPOTS, noMirror, calm });
   // a small sparkle over everything that is not found yet
   const spark = finds.map(f => [f.x, f.y + 3.1, f.z, 1, .92, .6, 4.4]), sparkG = new T.BufferGeometry(); sparkG.setAttribute('position', new T.Float32BufferAttribute(spark.flatMap(p => p.slice(0, 3)), 3)); sparkG.setAttribute('k', new T.Float32BufferAttribute(spark.map((_, i) => i * .37), 1));
   const sparkA = new Float32Array(finds.length).fill(1); sparkG.setAttribute('on', new T.BufferAttribute(sparkA, 1));
@@ -246,7 +152,7 @@ export function createCity(canvas, { onTap, onLabels, onTravel, calm = false, qu
   const ray = new T.Raycaster();
   function hit(cx, cy) { const b = canvas.getBoundingClientRect(); ray.setFromCamera(new T.Vector2((cx - b.left) / b.width * 2 - 1, 1 - (cy - b.top) / b.height * 2), cam); const t = ray.intersectObjects([hBea, ...hits])[0]; return t && t.object.userData.id; }
   /* the cats are small and they move, so a finger may miss them by a little. When they are far, their real size counts */
-  function hitCat(cx, cy) { const b = canvas.getBoundingClientRect(); for (const id of ['rio', 'paris', 'bubu', 'dudu']) { const c = pets[id], r = c.r * 2.1; v3.copy(c.g.position); v3.y += c.r * 1.5; const d = v3.distanceTo(cam.position); v3.project(cam); if (v3.z > 1 || c.k < .4) continue; const px = r * b.height / (2 * Math.tan(cam.fov * Math.PI / 360) * d); if (Math.hypot((v3.x * .5 + .5) * b.width + b.left - cx, (.5 - v3.y * .5) * b.height + b.top - cy) < Math.max(px, near() || id !== 'paris' ? 24 : 0)) return id; } return null; }
+  function hitCat(cx, cy) { const b = canvas.getBoundingClientRect(); let best = null, bd = 1e9; for (const id of ['rio', 'paris', 'bubu', 'dudu']) { const c = pets[id], r = c.r * 2.1; v3.copy(c.g.position); v3.y += c.r * 1.5; const d = v3.distanceTo(cam.position); v3.project(cam); if (v3.z > 1 || c.k < .4) continue; const px = r * b.height / (2 * Math.tan(cam.fov * Math.PI / 360) * d); const D = Math.hypot((v3.x * .5 + .5) * b.width + b.left - cx, (.5 - v3.y * .5) * b.height + b.top - cy); if (D < Math.max(px, near() || id !== 'paris' ? 24 : 0) && D < bd) { bd = D; best = id; } } return best; }
   /* a discovery can be tapped when the camera is near enough: a finger is wider than a teacup */
   const near = () => S.d < 175 * fit;
   function hitFind(cx, cy) { if (!near()) return null; const b = canvas.getBoundingClientRect(); let best = null, bd = 34; for (const f of finds) { v3.set(f.x, f.y + 1.3, f.z); if (v3.distanceTo(cam.position) > 230) continue; v3.project(cam); if (v3.z > 1) continue; const d = Math.hypot((v3.x * .5 + .5) * b.width + b.left - cx, (.5 - v3.y * .5) * b.height + b.top - cy); if (d < bd) { bd = d; best = f.id; } } return best; }
@@ -264,20 +170,20 @@ export function createCity(canvas, { onTap, onLabels, onTravel, calm = false, qu
   void main(){float k=smoothstep(.12,.52,abs(v.y-uF))*uTS;vec3 s=texture2D(t,v).rgb;
   if(k>.02){float w=1.;for(int i=1;i<15;i++){float f=float(i);float a=f*2.39996,r=sqrt(f/14.)*k*7.;s+=min(texture2D(t,v+vec2(cos(a),sin(a))*r*px).rgb,vec3(4.));w+=1.;}s/=w;}
   float bl=mix(.3,1.,uN);s+=(texture2D(b,v).rgb*.55+texture2D(c,v).rgb*.62)*bl;
-  s*=mix(.84,1.06,uN);s=aces(s);s=pow(s,vec3(1./2.2));
-  float vg=smoothstep(1.25,.35,length((v-.5)*vec2(1.05,1.15)));s*=mix(.62,1.,vg);
-  s=mix(s,s*s*(3.-2.*s),.28);s*=1.-uDim;
+  s*=mix(.62,1.06,uN);s=aces(s);s=pow(s,vec3(1./2.2));
+  float vg=smoothstep(1.25,.35,length((v-.5)*vec2(1.05,1.15)));s*=mix(.72,1.,vg);
+  s=mix(s,s*s*(3.-2.*s),.3);float lu=dot(s,vec3(.3,.59,.11));s=max(mix(vec3(lu),s,1.06),0.);s*=1.-uDim;
   float g=fract(sin(dot(v*vec2(913.,717.)+fract(uT)*7.,vec2(12.9898,78.233)))*43758.5453);s+=(g-.5)*.022;gl_FragColor=vec4(s,1.);}`, { t: { value: null }, b: { value: null }, c: { value: null }, px: { value: new T.Vector2() }, uT: U.uT, uF: { value: .47 }, uTS: { value: 1 }, uN: U.uNight, uDim: { value: 0 } });
   const run = (mt, to) => { quad.material = mt; R.setRenderTarget(to); R.render(qs, qc); };
 
   /* ---------- camera ---------- */
   const HOME = { x: 0, y: 4, z: 4, az: .1, pol: 1.12, d: 300 };
-  let fol = null; const S = { ...HOME, d: 520, pol: .8, az: -.6 }, G = { ...HOME }; let W = 1, H = 1, pr = 1, low = quality === 'low', fit = 1, shift = 0, shiftG = 0, where = null, idle = 0, active = true, slow = false, asleep = 0, sleepG = 0;
+  let fol = null; const S = { ...HOME, d: 520, pol: .8, az: -.6 }, G = { ...HOME }; let W = 1, H = 1, pr = 1, low = quality === 'low', lvl = low ? 2 : 0, fit = 1, shift = 0, shiftG = 0, where = null, idle = 0, active = true, slow = false, asleep = 0, sleepG = 0;
   const place = o => { G.x = o.x; G.y = o.y; G.z = o.z; G.az = G.az + Math.atan2(Math.sin(o.az - G.az), Math.cos(o.az - G.az)); G.pol = o.pol; G.d = o.d * (o === HOME ? fit : Math.min(fit, 1.55)); };
   function resize() {
-    W = canvas.clientWidth || 1; H = canvas.clientHeight || 1; const mx = low ? 1 : Math.min(devicePixelRatio || 1, W < 700 ? 1.6 : 1.5); pr = Math.min(mx, 2100 / W); const w = Math.round(W * pr), h = Math.round(H * pr);
+    W = canvas.clientWidth || 1; H = canvas.clientHeight || 1; const mx = lvl > 2 ? .8 : low ? 1 : Math.min(devicePixelRatio || 1, W < 700 ? 1.6 : 1.5); pr = Math.min(mx, 2100 / W); const w = Math.round(W * pr), h = Math.round(H * pr);
     R.setPixelRatio(1); R.setSize(w, h, false); rtS.samples = low ? 2 : 4; rtS.setSize(w, h); rtM.setSize(w >> (low ? 2 : 1), h >> (low ? 2 : 1)); const f = 4; b1.setSize(w / f | 0, h / f | 0); b2.setSize(w / f | 0, h / f | 0); c1.setSize(w / 14 | 0, h / 14 | 0); c2.setSize(w / 14 | 0, h / 14 | 0);
-    cam.aspect = W / H; fit = cam.aspect > 1.35 ? 1 : Math.pow(1.35 / cam.aspect, .5); HOME.pol = cam.aspect < .8 ? .98 : 1.1; HOME.y = cam.aspect < .8 ? 0 : 6; U.uFD.value = lerp(.22, .72, U.uNight.value) / Math.pow(fit, 1.6); cam.updateProjectionMatrix(); U.uPx.value = h / (2 * Math.tan(cam.fov * Math.PI / 360)); if (!where && !fol && !roam) place(HOME); dirty = 3;
+    cam.aspect = W / H; fit = cam.aspect > 1.35 ? 1 : Math.pow(1.35 / cam.aspect, .5); HOME.pol = cam.aspect < .8 ? .98 : 1.1; HOME.y = cam.aspect < .8 ? 0 : 6; U.uFD.value = lerp(.3, .72, U.uNight.value) / Math.pow(fit, 1.6); cam.updateProjectionMatrix(); U.uPx.value = h / (2 * Math.tan(cam.fov * Math.PI / 360)); if (!where && !fol && !roam) place(HOME); dirty = 3;
   }
   let dirty = 3, tris = 0;
 
@@ -291,14 +197,14 @@ export function createCity(canvas, { onTap, onLabels, onTravel, calm = false, qu
   // closer, toward the place under the pointer
   const zoom = (f, cx, cy) => { const d = clamp(G.d * f, fol ? 8 : 34, 460 * fit), k = 1 - d / G.d; if (!fol && k > 0) { const b = canvas.getBoundingClientRect(), n = v3.set((cx - b.left) / b.width * 2 - 1, 1 - (cy - b.top) / b.height * 2, .5).unproject(cam).sub(cam.position).normalize(), t = (G.y - cam.position.y) / n.y; if (n.y < -.05) { const x = cam.position.x + n.x * t, z = cam.position.z + n.z * t; G.d = d; go(G.x + (x - G.x) * k, G.z + (z - G.z) * k, true); return; } } G.d = d; };
   canvas.addEventListener('contextmenu', e => e.preventDefault());
-  canvas.addEventListener('pointerdown', e => { if (!P.size) moved = 0; P.set(e.pointerId, [e.clientX, e.clientY]); if (P.size > 1) moved = 99; pinch = null; turning = e.button > 0 || e.shiftKey || e.ctrlKey; downAt = performance.now(); idle = 0; try { canvas.setPointerCapture(e.pointerId); } catch {} });
+  let word = null; const down = e => { word = null; if (!P.size) moved = 0; P.set(e.pointerId, [e.clientX, e.clientY]); if (P.size > 1) moved = 99; pinch = null; turning = e.button > 0 || e.shiftKey || e.ctrlKey; downAt = performance.now(); idle = 0; try { canvas.setPointerCapture(e.pointerId); } catch {} }; canvas.addEventListener('pointerdown', down);
   canvas.addEventListener('pointermove', e => {
     const p = P.get(e.pointerId); if (!p) return; const dx = e.clientX - p[0], dy = e.clientY - p[1]; p[0] = e.clientX; p[1] = e.clientY; moved += Math.abs(dx) + Math.abs(dy); idle = 0;
     if (P.size === 1) { if (moved > 9) { canvas.classList.add('drag'); turning ? spin(dx, dy) : slide(dx, dy); } return; }
     const [a, b] = [...P.values()], q = { d: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, t: Math.atan2(b[1] - a[1], b[0] - a[0]), x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2 };
     if (pinch) { const w = Math.atan2(Math.sin(q.t - pinch.t), Math.cos(q.t - pinch.t)); spin(q.x - pinch.x, q.y - pinch.y); G.az += w; zoom(pinch.d / q.d, q.x, q.y); } pinch = q;
   });
-  const up = e => { const had = P.delete(e.pointerId); pinch = null; if (!P.size) canvas.classList.remove('drag'); if (e.type === 'pointerup' && had && !turning && moved <= 9 && performance.now() - downAt < 600) { const c = hitCat(e.clientX, e.clientY), id = c || hit(e.clientX, e.clientY), f = !c && hitFind(e.clientX, e.clientY); if (f) onTap('find:' + f); else if (id) onTap(id); } };
+  const up = e => { const had = P.delete(e.pointerId); pinch = null; if (!P.size) canvas.classList.remove('drag'); if (e.type === 'pointerup' && had && !turning && moved <= 9 && performance.now() - downAt < 600) { if (word) { const w = word; word = null; w.click(); return; } const c = hitCat(e.clientX, e.clientY), id = c || hit(e.clientX, e.clientY), f = !c && hitFind(e.clientX, e.clientY); if (f) onTap('find:' + f); else if (id) onTap(id); } };
   canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
   canvas.addEventListener('wheel', e => { e.preventDefault(); idle = 0; zoom(Math.exp(clamp(e.deltaY * (e.deltaMode ? 30 : 1), -240, 240) * .001), e.clientX, e.clientY); }, { passive: false });
 
@@ -307,6 +213,16 @@ export function createCity(canvas, { onTap, onLabels, onTravel, calm = false, qu
   const shCam = new T.OrthographicCamera(-112, 112, 112, -112, 20, 420), shMat = new T.MeshBasicMaterial({ side: T.DoubleSide, colorWrite: false }); shCam.layers.set(1); let shOld = new T.Vector3();
   function shadows() { const d = U.uDir.value; if (shOld.distanceTo(d) < .012) return; shOld.copy(d); shCam.position.copy(d).multiplyScalar(210); shCam.up.set(0, 1, .01); shCam.lookAt(0, 0, 0); shCam.updateMatrixWorld(); U.uSh.value = null; U.uShK.value = 0; scene.overrideMaterial = shMat; R.setRenderTarget(rtH); R.clear(); R.render(scene, shCam); scene.overrideMaterial = null; U.uSM.value.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1).multiply(shCam.projectionMatrix).multiply(shCam.matrixWorldInverse); U.uSh.value = rtH.depthTexture; }
 
+  /* the second, sharp picture: only the place in view, drawn again when the camera has moved on */
+  const NHN = small ? 1024 : 2048, rtN = new T.WebGLRenderTarget(NHN, NHN, { minFilter: T.NearestFilter, magFilter: T.NearestFilter }); rtN.depthTexture = new T.DepthTexture(NHN, NHN, T.UnsignedIntType); rtN.depthTexture.minFilter = rtN.depthTexture.magFilter = T.NearestFilter;
+  const nCam = new T.OrthographicCamera(-1, 1, 1, -1, 20, 420); nCam.layers.set(1); let nx = 1e9, nz = 0, nr = 0;
+  function closeShadow() {
+    const far = S.d > 130 || lvl > 1; if (far) { U.uShN.value = 0; nx = 1e9; return; } const r = clamp(S.d * .8, small ? 15 : 20, 62), f = Math.min(r * .3, 10), x = S.x - Math.sin(S.az) * f, z = S.z - Math.cos(S.az) * f; if (Math.hypot(x - nx, z - nz) < r * .14 && Math.abs(r / nr - 1) < .2) return;
+    nx = x; nz = z; nr = r; const d = U.uDir.value; Object.assign(nCam, { left: -r, right: r, top: r, bottom: -r }); nCam.updateProjectionMatrix(); nCam.position.copy(d).multiplyScalar(210).add(v3.set(x, 0, z)); nCam.up.set(0, 1, .01); nCam.lookAt(x, 0, z); nCam.updateMatrixWorld();
+    const k = U.uShK.value; U.uSh2.value = null; U.uSh.value = null; scene.overrideMaterial = shMat; R.setRenderTarget(rtN); R.clear(); R.render(scene, nCam); scene.overrideMaterial = null; U.uShK.value = k; U.uSh.value = rtH.depthTexture;
+    U.uSM2.value.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1).multiply(nCam.projectionMatrix).multiply(nCam.matrixWorldInverse); U.uSh2.value = rtN.depthTexture; U.uShN.value = small ? 2 : 1;
+  }
+
   /* ---------- weather and hour ---------- */
   let wx = { snow: 0, rain: 0, cloud: .2, wet: .75 }, wxG = { ...wx };
   const colA = new T.Color();
@@ -314,8 +230,8 @@ export function createCity(canvas, { onTap, onLabels, onTravel, calm = false, qu
     const s = sunAlt(date), deg = s.alt * 180 / Math.PI; let i = 0; while (i < PAL.length - 2 && deg > PAL[i + 1].a) i++;
     const p = PAL[i], q = PAL[i + 1], t = clamp((deg - p.a) / (q.a - p.a), 0, 1), mx = (k, u) => u.value.copy(p[k]).lerp(q[k], t);
     mx('top', U.uTop); mx('mid', U.uMid); mx('low', U.uLow); mx('fog', U.uFog); mx('amb', U.uAmb); mx('key', U.uKey); U.uKey.value.multiplyScalar(lerp(p.ki, q.ki, t)); U.uNight.value = lerp(p.n, q.n, t);
-    if (deg > -4) { const el = Math.max(s.alt, .1), h = s.H * .8; U.uDir.value.set(Math.sin(h) * -1 * Math.cos(el) * -1, Math.sin(el), Math.cos(el) * .62).normalize(); } else U.uDir.value.set(-.5, .62, .55).normalize();
-    base = { fog: U.uFog.value.clone(), key: U.uKey.value.clone(), top: U.uTop.value.clone(), mid: U.uMid.value.clone(), low: U.uLow.value.clone() }; tone(); U.uFD.value = lerp(.22, .72, U.uNight.value) / Math.pow(fit, 1.6); shadows(); U.uShK.value = lerp(.95, .6, U.uNight.value) * sm(0, 1, Math.abs(deg + 2) / 3); U.uSpec.value.copy(U.uNight.value > .9 ? U.uMoon.value : U.uDir.value); dirty = 3; return { deg };
+    if (deg > -4) { const el = Math.max(s.alt, .1) * 1.5, h = s.H * .8; U.uDir.value.set(Math.sin(h) * -1 * Math.cos(el) * -1, Math.sin(el), Math.cos(el) * .62).normalize(); } else U.uDir.value.set(-.5, .62, .55).normalize();
+    base = { fog: U.uFog.value.clone(), key: U.uKey.value.clone(), top: U.uTop.value.clone(), mid: U.uMid.value.clone(), low: U.uLow.value.clone() }; tone(); U.uFD.value = lerp(.3, .72, U.uNight.value) / Math.pow(fit, 1.6); shadows(); nx = 1e9; U.uShK.value = lerp(.95, .6, U.uNight.value) * sm(0, 1, Math.abs(deg + 2) / 3); U.uSpec.value.copy(U.uNight.value > .9 ? U.uMoon.value : U.uDir.value); dirty = 3; return { deg };
   }
   let base = null; function tone() { if (!base) return; const g = wx.cloud, m = colA.copy(base.fog).multiplyScalar(.95); U.uKey.value.copy(base.key).multiplyScalar(1 - .5 * g); U.uTop.value.copy(base.top).lerp(m, .55 * g); U.uMid.value.copy(base.mid).lerp(m, .5 * g); }
 
@@ -330,7 +246,7 @@ export function createCity(canvas, { onTap, onLabels, onTravel, calm = false, qu
     for (const q in lamp) { const l = lamp[q]; l.u.uOn.value += (l.on * (1 - asleep) - l.u.uOn.value) * (1 - Math.exp(-dt * 2)); l.u.uCol.value.lerp(l.col, 1 - Math.exp(-dt * 2)); } brU.uOn.value += ((lamp.bubu.on && lamp.dudu.on ? 1 : 0) * (1 - asleep) - brU.uOn.value) * (1 - Math.exp(-dt * 1.1)); lightBridge.visible = brU.uOn.value > .01;
     const mt = calm ? 0 : dt;
     wheel.rotation.z += mt * .09; const tt = calm ? 3 : tAll;
-    cars.forEach((c, i) => { const a = tt * .055 - i * 2.95 / RAIL; c.position.set(Math.cos(a) * RAIL, 3.25, Math.sin(a) * RAIL); c.rotation.y = Math.PI - a; });
+    cars.forEach((c, i) => { const a = tt * .055 - i * 2.95 / RAIL; c.position.set(Math.cos(a) * RAIL, 4.3, Math.sin(a) * RAIL); c.rotation.y = Math.PI - a; });
     flyers.forEach((f, i) => { const u = f.userData, a = u.a + tt * u.v; f.position.set(Math.cos(a) * u.r, u.y + Math.sin(tt * .3 + i * 2) * 1.4, Math.sin(a) * u.r); f.rotation.y = tt * .05; });
     { const a = -tt * .011 + 5.55; house.position.set(Math.cos(a) * 54, 25 + Math.sin(tt * .4) * .8, Math.sin(a) * 54); house.rotation.set(Math.sin(tt * .5) * .04, -.3 + Math.sin(tt * .1) * .4, Math.sin(tt * .37) * .05); }
     sails.forEach(q => { q.rotation.z = tt * .5; });
@@ -348,6 +264,8 @@ export function createCity(canvas, { onTap, onLabels, onTravel, calm = false, qu
   }
   const bias = new T.Matrix4().set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1);
   function draw() {
+    if (flora.update(S.x, S.z, S.d)) nx = 1e9; grass.update(S.x - Math.sin(S.az) * Math.min(S.d * .12, 8), S.z - Math.cos(S.az) * Math.min(S.d * .12, 8), S.d); closeShadow();
+    ['rio', 'paris', 'bubu', 'dudu'].forEach((id, i) => { const c = pets[id], p = c.g.position; grass.who[i].set(p.x, p.z, c.r < .9 && p.y < height(p.x, p.z) + .6 ? 1.1 : -1); });
     // mirror image of the city for the water and wet streets
     mir.copy(cam, false); mir.position.set(pos.x, -pos.y, pos.z); mir.up.set(0, -1, 0); mir.lookAt(tgt.x, -tgt.y, tgt.z); mir.updateMatrixWorld(); mir.projectionMatrix.copy(cam.projectionMatrix); mir.matrixWorldInverse.copy(mir.matrixWorld).invert();
     U.uRM.value.copy(bias).multiply(mir.projectionMatrix).multiply(mir.matrixWorldInverse);
@@ -356,17 +274,17 @@ export function createCity(canvas, { onTap, onLabels, onTravel, calm = false, qu
     pBright.uniforms.t.value = rtS.texture; pBright.uniforms.px.value.set(1.2 / rtS.width, 1.2 / rtS.height); run(pBright, b1);
     const bl = (s, d, x, y) => { pBlur.uniforms.t.value = s.texture; pBlur.uniforms.d.value.set(x / s.width, y / s.height); run(pBlur, d); };
     bl(b1, b2, 1, 0); bl(b2, b1, 0, 1); pCopy.uniforms.t.value = b1.texture; run(pCopy, c1); bl(c1, c2, 1, 0); bl(c2, c1, 0, 1);
-    const o = pOut.uniforms; o.t.value = rtS.texture; o.b.value = b1.texture; o.c.value = c1.texture; o.px.value.set(1 / rtS.width * pr, 1 / rtS.height * pr); o.uTS.value = low ? 0 : (where ? .75 : .9); run(pOut, null);
+    const o = pOut.uniforms; o.t.value = rtS.texture; o.b.value = b1.texture; o.c.value = c1.texture; o.px.value.set(1 / rtS.width * pr, 1 / rtS.height * pr); o.uTS.value = low ? 0 : lerp(.12, .7, sm(60, 260, S.d)); run(pOut, null);
   }
   function labels() { if (!onLabels) return; const out = []; for (const id in DISTRICTS) { const d = DISTRICTS[id]; v3.set(d.x, d.top + 3, d.z).project(cam); out.push({ id, x: (v3.x * .5 + .5) * W, y: (.5 - v3.y * .5) * H, z: v3.z, on: !fol && v3.z < 1 && Math.abs(v3.x) < 1.05 && Math.abs(v3.y) < 1.05 }); } for (const id of ['rio', 'bubu', 'dudu']) { const c = pets[id]; v3.copy(c.g.position); v3.y += c.r * 5.2; v3.project(cam); out.push({ id, x: (v3.x * .5 + .5) * W, y: (.5 - v3.y * .5) * H, z: v3.z, on: c.k > .5 && !fol && v3.z < 1 && Math.abs(v3.x) < .97 && Math.abs(v3.y) < .97 }); } onLabels(out, where); }
   function tick(now) {
     if (dead) return; requestAnimationFrame(tick); if (!active || document.hidden) { last = now; return; }
     const gap = now - last; if (slow && gap < 30) return; const dt = Math.min(.06, gap / 1000 || .016); last = now;
     step(dt); draw(); labels();
-    // step down once if the device struggles
-    if (quality === 'auto' && !low) { acc += gap; if (++frames === 70) { if (acc / 70 > 30 && !slow) { low = true; resize(); } acc = 0; frames = 0; } }
+    // step down, one step at a time, if the device struggles: first softer edges, then less grass and no close shadows, then no grass at all
+    if (quality === 'auto' && lvl < 3) { acc += gap; if (++frames === 70) { if (acc / 70 > (lvl ? 40 : 30) && !slow) { lvl++; low = true; resize(); grass.less(lvl); } acc = 0; frames = 0; } }
   }
-  let dead = false; const ro = new ResizeObserver(resize); ro.observe(canvas); resize(); setTime(new Date());
+  if (lvl) grass.less(lvl); let dead = false; const ro = new ResizeObserver(resize); ro.observe(canvas); resize(); setTime(new Date());
 
   return {
     start() { requestAnimationFrame(t => { last = t; tick(t); }); },
@@ -374,6 +292,8 @@ export function createCity(canvas, { onTap, onLabels, onTravel, calm = false, qu
     fly(id) { fol = null; where = id; const d = DISTRICTS[id]; idle = 0; place({ x: d.x, z: d.z, ...d.view }); },
     /* the arrow keys and the small buttons */
     nudge(dx, dy, turn = 0, f = 1) { idle = 0; if (turn) G.az += turn; if (f !== 1) { const b = canvas.getBoundingClientRect(); zoom(f, b.left + b.width / 2, b.top + b.height / 2); } if (dx || dy) slide(dx, dy, true); }, eye: () => ({ x: G.x, z: G.z, d: G.d, az: G.az, pol: G.pol }),
+    /* put the camera somewhere by hand, for checks */
+    stand(o) { fol = null; where = null; roam = true; idle = 0; Object.assign(G, o); if (o.y == null) G.y = Math.max(height(G.x, G.z), 0) + 1.5; Object.assign(S, G); },
     home() { roam = false; fol = null; where = null; idle = 0; place(HOME); },
     where: () => where, finds: () => finds.map(f => ({ id: f.id, d: f.d })),
     map: () => art.albedo, shore: n => Array.from({ length: n }, (_, i) => { const a = i / n * TAU, r = coast(a) - .5; return [Math.cos(a) * r, Math.sin(a) * r]; }), river: () => Array.from({ length: 60 }, (_, i) => { const z = -62 + i * 2.8; return [riverX(z), z]; }),
@@ -386,10 +306,10 @@ export function createCity(canvas, { onTap, onLabels, onTravel, calm = false, qu
     comet(dir = 1) { return new Promise(r => { comet.dir = dir; comet.t = 0; comet.done = r; }); },
     sleep(v) { sleepG = v ? 1 : 0; pets.sleep(v); },
     beacon(i) { const b = i == null ? [0, -200, 0] : beaconSpots[i % beaconSpots.length]; beacon.position.set(b[0], b[1] - 4, b[2]); hBea.position.set(b[0], b[1] + 16, b[2]); hBea.updateMatrixWorld(); },
-    night: () => U.uNight.value,
+    night: () => U.uNight.value, pets, clear, /* a finger that starts on a name can still travel; a short touch opens the name */ grab(e, w) { down(e); word = w; },
     follow(id) { where = null; idle = 0; fol = id; const c = pets[id], big = c.r > 4, near = c.r < .8, v = near && bestView(c, c.mid ? c.face + .25 : c.g.rotation.y + .4, 11 * Math.min(fit, 1.55)); place({ x: c.g.position.x, y: c.g.position.y + c.r * 1.8, z: c.g.position.z, az: big ? S.az : near ? v[0] : c.g.rotation.y + .7, pol: big ? 1.3 : near ? v[1] : 1.2, d: big ? 150 : near ? 11 : 24 + c.r * 11 }); }, following: () => fol,
     rio: () => ({ act: pets.doing(), play: pets.play, tap: pets.tap }), paris: () => pets.walks(),
     bear: id => ({ act: pets.bears.doing(id), tap: what => pets.bears.tap(id, what, G.az), call: pets.bears.call, love: () => pets.bears.love(pets[id]) }),
-    info: () => ({ tris, calls: R.info.programs.length, low }), destroy() { dead = true; ro.disconnect(); R.dispose(); }
+    info: () => ({ lvl, tris, calls: R.info.programs.length, low }), destroy() { dead = true; ro.disconnect(); R.dispose(); }
   };
 }

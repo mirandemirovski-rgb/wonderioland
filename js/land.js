@@ -39,11 +39,14 @@ export const inland = (x, z) => coast(Math.atan2(z, x)) - Math.hypot(x, z);
 /* the paths: a loop that visits every world, a promenade round the lake, short ways between them */
 const smooth = (pts, closed) => { const o = [], n = pts.length, g = i => closed ? pts[(i + n) % n] : pts[clamp(i, 0, n - 1)]; for (let i = 0; i < (closed ? n : n - 1); i++) for (let k = 0; k < 10; k++) { const t = k / 10, a = g(i - 1), b = g(i), c = g(i + 1), d = g(i + 2); o.push([0, 1].map(q => .5 * (2 * b[q] + (c[q] - a[q]) * t + (2 * a[q] - 5 * b[q] + 4 * c[q] - d[q]) * t * t + (3 * b[q] - a[q] - 3 * c[q] + d[q]) * t * t * t))); } if (!closed) o.push(pts[n - 1]); return o; };
 const circle = (f, n) => Array.from({ length: n }, (_, i) => { const a = i / n * TAU, r = f(a); return [Math.cos(a) * r, Math.sin(a) * r]; });
+// where a path crosses the river it goes straight over the bridge; and near the pagoda and the windmill the coast path makes a small curve round them
+const straight = (p, bz, hw) => { const rx = riverX(bz); return p.map(([x, z]) => Math.sign(z) === Math.sign(bz) ? [x, lerp(z, bz, 1 - sm(hw, hw + 5, Math.abs(x - rx)))] : [x, z]); };
+const aside = a => [[-.829, .16, 4.4], [1.991, .1, 4.4], [2.6, .13, 3.6]].reduce((s, [b, w, k]) => s + k * (1 - sm(w * .35, w, Math.abs(a - b))), 0);
 export const PATHS = [
-  { w: 2.9, closed: 1, p: circle(() => RING, 90) },
-  { w: 2.7, closed: 1, p: smooth([[51, 6], [48, 18], [34, 24], [27, 38], [29, 54], [15, 62.5], [-12, 62.5], [-31, 57], [-43, 47], [-57, 17], [-56, -4], [-54, -21], [-37, -29], [-20, -43], [0, -50], [20, -45], [38, -35], [52, -24], [53, -8]], 1) },
-  { w: 2, closed: 1, p: circle(a => coast(a) - 8, 160) },
-  ...[[[30, 2], [40, 5], [51, 6]], [[18, 24], [23, 31], [27, 38]], [[-29, -8], [-42, -8], [-56, -4]], [[-21, -21], [-30, -25], [-37, -29]], [[21, -21], [30, -27], [38, -35]], [[-20, 22], [-31, 34], [-43, 47]], [[-37, -29], [-40, -34], [-41, -38]], [[53, -8], [66, 4], [80, 4], [91, 2]], [[-12, 62.5], [-14, 74], [-15, 88]], [[29, 54], [38, 51], [52, 42], [64, 42], [77, 45]], [[-56, -4], [-66, -5], [-72, -9]], [[38, -35], [40, -44], [40, -50]], [[-43, 47], [-52, 44], [-62, 40]]].map(p => ({ w: 1.9, p: smooth(p) })),
+  { w: 3, closed: 1, p: straight(straight(circle(() => RING, 90), 28.6, 6), -28.7, 6) },
+  { w: 3.5, closed: 1, p: smooth([[51, 6], [48, 18], [34, 24], [27, 38], [28, 55], [19, 61.5], [11, 62.6], [4, 62.6], [-3, 62.6], [-14, 61.8], [-28, 57.5], [-35.5, 49.5], [-34.5, 39], [-38, 28.5], [-47, 19], [-55, 9], [-56, -4], [-54, -21], [-37, -29], [-24, -42], [-14.5, -49.4], [-7.5, -49.8], [-1, -49.8], [9, -48.6], [21, -44.5], [38, -35], [52, -24], [53, -8]], 1) },
+  { w: 2.3, closed: 1, p: straight(circle(a => coast(Math.abs(a) > Math.PI ? a - TAU : a) - 8 + aside(a > Math.PI ? a - TAU : a), 160), 87.6, 8.4) },
+  ...[[[30, 2], [40, 5], [51, 6]], [[18, 24], [23, 31], [27, 38]], [[-29, -8], [-42, -8], [-56, -4]], [[-21, -21], [-30, -25], [-37, -29]], [[21, -21], [30, -27], [38, -35]], [[-20, 22], [-28, 31], [-34.5, 39]], [[-37, -29], [-40, -34], [-41, -38]], [[53, -8], [66, 4], [80, 4], [91, 2]], [[-14, 61.8], [-14.5, 74], [-15, 88]], [[28, 55], [38, 51], [52, 42], [64, 42], [77, 45]], [[-56, -4], [-66, -5], [-72, -9]], [[38, -35], [40, -44], [40, -50]], [[-35.5, 49.5], [-42, 47], [-50, 45]]].map(p => ({ w: 2.3, p: smooth(p) })),
 ];
 const PP = PATHS.flatMap(l => { const o = []; const n = l.p.length; for (let i = 0; i < n - (l.closed ? 0 : 1); i++) { const a = l.p[i], b = l.p[(i + 1) % n], k = Math.max(1, Math.round(Math.hypot(a[0] - b[0], a[1] - b[1]) / 1.3)); for (let j = 0; j < k; j++) o.push([lerp(a[0], b[0], j / k), lerp(a[1], b[1], j / k)]); } return o; });
 // distance to the nearest path, kept in a small grid because it is asked for very often
@@ -70,27 +73,45 @@ export function height(x, z) {
 /* ---------- the worlds as colours ---------- */
 /* [x, z, radius, ground colour, kind of plants] — each one fades into its neighbours */
 export const ZONES = [
-  [0, 0, 40, '#7cae4e', 'city'],
-  [-45, -52, 36, '#4f8a49', 'forest'], [-4, -80, 22, '#7e8a74', 'peak'],
-  [42, -58, 31, '#8cc873', 'blossom'],
-  [62, -30, 13, '#3d8f4d', 'jungle'], [84, -20, 17, '#f0f5fb', 'snow'], [80, 5, 19, '#e9c47e', 'desert'],
-  [46, 44, 32, '#84bf55', 'park'], [80, 32, 17, '#dcb562', 'savanna'],
-  [-20, 76, 30, '#b9b878', 'island'], [18, 82, 18, '#a9c26a', 'island'],
-  [-57, 38, 30, '#a08a4c', 'autumn'],
-  [-74, -10, 26, '#a5db96', 'candy'],
+  [0, 0, 40, '#5fa347', 'city'],
+  [-45, -52, 36, '#4c9c45', 'forest'], [-4, -80, 22, '#7f9a68', 'peak'],
+  [42, -58, 31, '#74b765', 'blossom'],
+  [62, -30, 13, '#3c9a46', 'jungle'], [84, -20, 17, '#f0f5fb', 'snow'], [80, 5, 19, '#ecc57c', 'desert'],
+  [46, 44, 32, '#69ad4a', 'park'], [80, 32, 17, '#bf9a52', 'savanna'],
+  [-20, 76, 30, '#a4bb58', 'island'], [18, 82, 18, '#a2c654', 'island'],
+  [-57, 38, 30, '#a5823f', 'autumn'],
+  [-74, -10, 26, '#7cc48c', 'candy'],
 ];
+/* what the ground is made of: [how much grass, how the path is laid, its colour]. Laid: 0 big flat stones, 1 small stones in rows, 3 earth, 4 square tiles, 5 biscuits */
+const GROUND = { meadow: [1, 0, '#d9b887'], city: [1, 0, '#d8cbb4'], forest: [1, 0, '#bdb9a0'], peak: [.5, 3, '#a79a84'], blossom: [1, 4, '#e6d9c4'], jungle: [1, 3, '#b08c5c'], snow: [0, 0, '#c4d0de'], desert: [0, 4, '#e0ae66'], park: [1, 0, '#eab36a'], savanna: [.85, 3, '#c99a56'], island: [.8, 1, '#f3e8d2'], autumn: [.95, 1, '#9a8494'], candy: [.9, 5, '#f0b98c'] };
 const edge = (x, z, q) => 1 - sm(q[2] * .62, q[2] * 1.16, Math.hypot(x - q[0], z - q[1]) + 9 * (noise(x * .09 + q[0], z * .09) - .5));
 /* which kind of plant belongs here: near a border it can be either neighbour, so the worlds mix */
 export const kindAt = (x, z) => { let k = 'meadow'; for (const q of ZONES) if (rnd() < edge(x, z, q)) k = q[4]; return k; };
 const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 
 /* ---------- the paint ---------- */
+export const PLAZAS = [[59, 2.5, 8], [-45, -48, 11], [-17, 74, 9], [-51, 38, 11], [-72, -9, 6.4], [53, 35, 8.5], [43, 52, 5], [40, -56, 10.5]];
+/* how far each spot is from the edge of a path (R: 0.5 = the edge), how the path is laid (G), how much grass grows (B) */
+export function groundKind(n, blocked, fields) {
+  const D = new Float32Array(n * n).fill(4), q = SPAN / n, X = i => ((i + .5) / n - .5) * SPAN, Z = j => (.5 - (j + .5) / n) * SPAN;
+  const stamp = (x, z, r) => { const i0 = Math.round((x / SPAN + .5) * n - .5), j0 = Math.round((.5 - z / SPAN) * n - .5), k = Math.ceil((r + 2) / q); for (let j = Math.max(0, j0 - k); j <= Math.min(n - 1, j0 + k); j++) for (let i = Math.max(0, i0 - k); i <= Math.min(n - 1, i0 + k); i++) { const d = Math.hypot(X(i) - x, Z(j) - z) - r, e = j * n + i; if (d < D[e]) D[e] = d; } };
+  for (const p of PATHS) { const m = p.p.length; for (let i = 0; i < m - (p.closed ? 0 : 1); i++) { const a = p.p[i], b = p.p[(i + 1) % m], k = Math.max(1, Math.round(Math.hypot(a[0] - b[0], a[1] - b[1]) / .5)); for (let e = 0; e < k; e++) stamp(lerp(a[0], b[0], e / k), lerp(a[1], b[1], e / k), p.w / 2); } } for (const p of PLAZAS) stamp(...p);
+  const out = new Uint8Array(n * n * 4), names = ['meadow', ...ZONES.map(z => z[4])];
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = X(i), z = Z(j), e = j * n + i, d = inland(x, z), o = e * 4; let g = 1, best = 'meadow'; if (d < 1) { out[o] = 255; continue; }
+    for (const q of ZONES) { if (Math.abs(x - q[0]) > q[2] * 1.5 || Math.abs(z - q[1]) > q[2] * 1.5) continue; const t = edge(x, z, q); if (t > 0) { g = lerp(g, GROUND[q[4]][0], t); if (t > .5) best = q[4]; } }
+    g *= sm(4, 8, d + 2 * (noise(x * .2, z * .2) - .5)) * sm(1.4, 3.2, wetDist(x, z)) * sm(-.05, .35, D[e]) * (.55 + .45 * sm(.25, .5, noise(x * .13 + 9, z * .13))); const pk = Math.hypot((x - PEAK.x) * .82, z - PEAK.z); g *= sm(9, 14, pk); g *= 1 - sm(1.3, 2.4, Math.abs(height(x + .6, z) - height(x - .6, z)) + Math.abs(height(x, z + .6) - height(x, z - .6))); if (blocked(x, z)) g = 0;
+    for (const f of fields) { const c = Math.cos(f.ry), s = Math.sin(f.ry), a = (x - f.x) * c - (z - f.z) * s, b = (x - f.x) * s + (z - f.z) * c; if (Math.abs(a) < f.w / 2 + .1 && Math.abs(b) < f.h / 2 + .1) g = 0; }
+    out[o] = clamp(D[e] / 4 + .5, 0, 1) * 255; out[o + 1] = GROUND[best][1] * 20; out[o + 2] = g * 255; out[o + 3] = 255; }
+  // the colour of the stones, soft from one world to the next
+  const m = 200, pc = new Uint8Array(m * m * 4); for (let j = 0; j < m; j++) for (let i = 0; i < m; i++) { const x = ((i + .5) / m - .5) * SPAN, z = (.5 - (j + .5) / m) * SPAN, c = rgb(GROUND.meadow[2]); for (const q of ZONES) { if (Math.abs(x - q[0]) > q[2] * 1.5 || Math.abs(z - q[1]) > q[2] * 1.5) continue; const t = edge(x, z, q), w = rgb(GROUND[q[4]][2]); if (t > 0) for (let b = 0; b < 3; b++) c[b] = lerp(c[b], w[b], t); } pc.set([...c, 255], (j * m + i) * 4); }
+  return { kind: out, pave: pc, m };
+}
 export function paint(size, { fields, keep, lamps, lights, xmas }) {
   const px = v => (v / SPAN + .5) * size, sc = size / SPAN;
   const cv = (n = size) => { const c = document.createElement('canvas'); c.width = c.height = n; return [c, c.getContext('2d')]; };
   const [ca, a] = cv(), [cl, l] = cv(size / 2), [cm, m] = cv(size / 2);
   // soft colours first, small, then stretched
-  const n = 400, [cs, s] = cv(n), im = s.createImageData(n, n), [cw, w] = cv(n), wm = w.createImageData(n, n), Z = ZONES.map(q => rgb(q[3])), base = rgb('#7bb551'), sand = rgb('#f0dba6'), rock = rgb('#8d8a83');
+  const n = 400, [cs, s] = cv(n), im = s.createImageData(n, n), [cw, w] = cv(n), wm = w.createImageData(n, n), Z = ZONES.map(q => rgb(q[3])), base = rgb('#72bd42'), sand = rgb('#f0dba6'), rock = rgb('#8d8a83');
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
     const x = ((i + .5) / n - .5) * SPAN, z = ((j + .5) / n - .5) * SPAN, k = (j * n + i) * 4, d = inland(x, z), c = [...base];
     if (d > -12) {
@@ -105,16 +126,9 @@ export function paint(size, { fields, keep, lamps, lights, xmas }) {
   s.putImageData(im, 0, 0); a.imageSmoothingQuality = 'high'; a.drawImage(cs, 0, 0, size, size); w.putImageData(wm, 0, 0);
   const disc = (g, x, z, r, f, q = 1) => { g.fillStyle = f; g.beginPath(); g.arc(px(x) * q, px(z) * q, r * sc * q, 0, TAU); g.fill(); };
   const line = (g, p, wd, st, closed, q = 1, dash) => { g.strokeStyle = st; g.lineWidth = wd * sc * q; g.lineCap = g.lineJoin = 'round'; g.setLineDash(dash || []); g.beginPath(); p.forEach(e => g.lineTo(px(e[0]) * q, px(e[1]) * q)); if (closed) g.closePath(); g.stroke(); g.setLineDash([]); };
-  // grass strokes and wild flowers
-  const dry = { desert: 1, snow: 1, savanna: 1, peak: 1 }, FL = { meadow: ['#fff', '#ffe36b', '#ff9ec4'], city: ['#fff', '#ffe36b'], forest: ['#d9c7ff', '#fff'], blossom: ['#ffc4dc', '#fff', '#ffd7e8'], park: ['#ffd24a', '#ff8a5c', '#fff'], island: ['#c58be0', '#ff7f9e', '#fff3a8'], autumn: ['#e0702e', '#f0b03c', '#b8452c'], candy: ['#ff9ccb', '#fff', '#ffd66b', '#9fd8ff'], jungle: ['#ff5f8f', '#ffd24a'] };
-  for (let i = 0; i < 15000; i++) { const x = rr(-108, 108), z = rr(-108, 108); if (inland(x, z) < 6 || pathDist(x, z) < 1.8) continue; const k = kindAt(x, z), c = FL[k]; if (c && noise(x * .1 + 40, z * .1) > .5 && rnd() < .5) disc(a, x, z, rr(.1, .2), pick(c)); else { a.fillStyle = rnd() < .5 ? 'rgba(255,255,220,.1)' : 'rgba(20,50,20,.12)'; a.fillRect(px(x), px(z), rr(1, 3), rr(3, 9)); if (dry[k]) continue; } }
-  for (const f of fields) { a.save(); a.translate(px(f.x), px(f.z)); a.rotate(-f.ry); a.fillStyle = f.soil; a.beginPath(); a.roundRect(-f.w / 2 * sc, -f.h / 2 * sc, f.w * sc, f.h * sc, 1.2 * sc); a.fill(); a.restore(); }
+  for (const f of fields) { a.save(); a.translate(px(f.x), px(f.z)); a.rotate(-f.ry); a.fillStyle = f.soil; a.beginPath(); a.roundRect(-f.w / 2 * sc, -f.h / 2 * sc, f.w * sc, f.h * sc, 1.2 * sc); a.fill(); a.globalAlpha = .55; for (let b = -f.h / 2 + .7, r = 0; b < f.h / 2 - .3; b += 1.05, r++) { a.fillStyle = f.c[r % f.c.length]; a.fillRect((-f.w / 2 + .5) * sc, (b - .22) * sc, (f.w - 1) * sc, .44 * sc); } a.restore(); }
   // the soft dark under things, so nothing floats
-  for (const [x, z, r, free] of keep) { if (free) continue; const g = a.createRadialGradient(px(x), px(z), r * sc * .45, px(x), px(z), r * sc * 1.2); g.addColorStop(0, 'rgba(30,26,34,.5)'); g.addColorStop(1, 'rgba(30,26,34,0)'); a.fillStyle = g; a.fillRect(px(x) - r * 2 * sc, px(z) - r * 2 * sc, r * 4 * sc, r * 4 * sc); }
-  // plazas and paths
-  for (const [x, z, r, c] of [[59, 2.5, 8, '#c9b89c'], [-45, -50, 11, '#cbbf9f'], [-17, 74, 10, '#dfd3b8'], [-51, 38, 11, '#a08c86'], [-72, -9, 6, '#f3c9cf'], [53, 35, 8.5, '#efd2a2'], [43, 52, 5, '#efd2a2'], [40, -56, 10.5, '#dccfb8']]) disc(a, x, z, r, c);
-  for (const p of PATHS) line(a, p.p, p.w + .7, 'rgba(90,72,52,.35)', p.closed); for (const p of PATHS) line(a, p.p, p.w, '#dcc293', p.closed); for (const p of PATHS) line(a, p.p, p.w * .82, 'rgba(255,240,208,.35)', p.closed, 1, [3, 7]);
-  const rail = circle(() => RAIL, 120); line(a, rail, 2, 'rgba(96,84,74,.5)', 1);
+  for (const [x, z, r, free] of keep) { if (free) continue; const g = a.createRadialGradient(px(x), px(z), r * sc * .45, px(x), px(z), r * sc * 1.2); g.addColorStop(0, 'rgba(30,26,34,.34)'); g.addColorStop(1, 'rgba(30,26,34,0)'); a.fillStyle = g; a.fillRect(px(x) - r * 2 * sc, px(z) - r * 2 * sc, r * 4 * sc, r * 4 * sc); }
   // wet places shine
   m.fillStyle = '#000'; m.fillRect(0, 0, size / 2, size / 2); m.drawImage(cw, 0, 0, size / 2, size / 2); m.globalCompositeOperation = 'lighter'; for (const p of PATHS) line(m, p.p, p.w * .8, '#a00', p.closed, .5);
   // light on the ground at night
