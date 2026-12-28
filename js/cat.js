@@ -7,8 +7,8 @@ import { TAU, clamp, noise, sm } from './land.js';
 
 const rgb = h => { const c = new T.Color(h); return [c.r, c.g, c.b]; }, mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * clamp(t, 0, 1)), mul = (a, k) => a.map(v => v * k);
 export const POSE = { // body height and tilt, head, front legs, back legs, leg size, tail base and curl
-  stand: [1.75, 0, 2.35, 1.5, 0, 1.25, .95, 0, 1.25, -.95, 0, 1, -.9, -.28],
-  sit: [1.5, -.78, 2.95, .95, .05, 1.2, .8, .02, .68, -.28, -.42, 1, -1.9, .3],
+  stand: [1.6, 0, 2.16, 1.45, 0, 1.12, .95, 0, 1.12, -.95, 0, .89, -.9, -.28],
+  sit: [1.3, -.78, 2.58, .9, .05, .97, .78, .02, .56, -.28, -.42, .8, -1.9, .3],
   sleep: [.72, 0, .95, 1.4, .3, .5, 1, -1.5, .5, -.6, -1.5, .55, -1.5, .5],
   fly: [1.75, 0, 2.2, 1.6, -.1, 1.65, 1.2, -1.45, 1.6, -1.2, 1.4, 1, -1.5, .06],
 };
@@ -23,29 +23,32 @@ function shapes(paris, fine) {
     const orange = tabby(z * 6.4 + Math.sin(a * 2.3 + z * 1.2) * 1.7 + w * 3, w);
     const belly = sm(.02, -.22, y + .22 * (w - .5) + .1 * sm(-.4, -1.4, z)), chest = sm(.95, 1.22, z + .3 * (w - .5) - .35 * Math.max(0, y - .1)) * sm(.95, .55, y), patch = x < 0 ? sm(.62, .4, Math.hypot(z - .12, (y + .05) * .9) + .3 * (w - .5)) : sm(.36, .2, Math.hypot(z + .55, (y + .2) * 1.1) + .2 * (w - .5));
     return mix(orange, W, Math.max(belly, chest, patch)); });
-  // ---- the head
-  const ew = paris ? .9 : 1, eh = paris ? 1.2 : 1, ears = [-1, 1].map(q => { const f = limb([q * .43 * ew, .95, .12], [q * .6 * ew, 1.5 * (paris ? 1.1 : 1), .06], .33, .055); const g = (x, y, z) => f(x, y, .12 + (z - .12) * 1.55) * .8; g.k = .12; return g; }), holes = [-1, 1].map(q => ball([q * .515 * ew, 1.17 * (paris ? 1.05 : 1), .36], [.17, .31 * eh, .19]));
-  const skull = carve(melt([ball([0, .54, .2], [.7, .62, .68]), ball([.32, .36, .48], [.32, .3, .36]), ball([-.32, .36, .48], [.32, .3, .36]), limb([0, .74, .6], [0, .46, .96], .22, .15), ball([.14, .3, .94], [.19, .155, .18]), ball([-.14, .3, .94], [.19, .155, .18]), ball([0, .17, .86], [.17, .12, .16]), ball([0, .02, -.05], [.44, .4, .46]), ...ears], .2), holes, .05);
-  const on = (x, y) => { let z = 1.6; for (let i = 0; i < 80; i++) { const d = skull(x, y, z); if (d < .002) break; z -= Math.max(.002, d * .6); } return z; }, EX = .285, EY = .6, ez = on(EX, EY);
-  const head = skin(skull, [-1, -.5, -.75], [1, 1.75, 1.35], .056 * k, (x, y, z, n) => {
-    const w = noise(x * 3 + 5, y * 3 + z), ax = Math.abs(x), hole = holes.some(h => h(x, y, z) < .035) && n[2] > -.2 && y > .9, eye = Math.hypot((ax - EX) * 1, (y - EY) * 1.12), rim = z > .4 ? sm(.25, .215, eye) : 0; if (hole) return mix(PINK, O, sm(1.1, 1.5, y) * .3 + sm(.02, .035, Math.min(...holes.map(h => h(x, y, z)))) * .6);
-    if (paris) return mix(mul(O, .85 + .4 * w), LINE, rim);
-    let c = tabby(ax * 15 + sm(.5, .9, y) * 1 + 1.2 + (ax > .42 ? y * 13 - ax * 8 : 0) + w * 1.5, w); if (y > 1.02) c = mul(O, .92 + .14 * w); if (y < .74 && ax < .42) c = mul(O, 1.02);
-    const line = .035 + .5 * Math.pow(sm(.98, .34, y), 2.2) + .05 * (w - .5), front = sm(.25, .55, z), white = Math.max(sm(line + .05, line - .03, ax) * front * sm(1.02, .9, y), sm(.3, .12, y + .25 * (w - .5) + ax * .16), sm(.5, .36, y) * sm(.62, .82, z)); c = mix(c, W, white);
-    c = mix(c, LINE, rim * .7 * (1 - white * .92)); if (z > .9 && y > .33 && y < .42 && ax < .012) c = LINE; return c; });
+  // ---- the head: big, round and soft like in an animated film, the same face as in the studio (js/study-cat.js)
+  const slim = paris ? .9 : 1, eh = paris ? 1.08 : 1, ears = [-1, 1].map(q => { const f = limb([q * .45 * slim, 1.3, 0], [q * .8 * slim, 1.98 * eh, -.02], .36, .07), g = (x, y, z) => f(x, y, .02 + (z - .02) * 1.75) * .72; g.k = .16; return g; }), holes = [-1, 1].map(q => limb([q * .52 * slim, 1.45, .22], [q * .76 * slim, 1.83 * eh, .11], .19, .045));
+  const skull = carve(melt([ball([0, .86, .06], [.94 * slim, .9, .85]), ...[-1, 1].map(q => ball([q * .5 * slim, .5, .3], [.52 * slim, .4, .48])), limb([0, .84, .72], [0, .56, .9], .2, .12), ball([.12, .455, .9], [.18, .135, .15]), ball([-.12, .455, .9], [.18, .135, .15]), ball([0, .33, .8], [.17, .11, .15]), ball([0, .1, 0], [.5, .4, .46]), ...ears], .22), holes, .07);
+  const on = (x, y) => { let z = 1.6; for (let i = 0; i < 80; i++) { const d = skull(x, y, z); if (d < .002) break; z -= Math.max(.002, d * .6); } return z; }, EX = .4 * slim, EY = .76;
+  const head = skin(skull, [-1.3, -.45, -1], [1.3, 2.3, 1.3], .066 * k, (x, y, z, n) => {
+    const w = noise(x * 2.4 + 5, y * 2.4 + z), ax = Math.abs(x), hole = holes.some(h => h(x, y, z) < .03) && n[2] > -.2 && y > 1.15, eye = Math.hypot(ax - EX, (y - EY) * .95), rim = z > .4 ? sm(.31, .25, eye) : 0; if (hole) return mix(PINK, W, sm(1.5, 1.25, y) * .4);
+    if (paris) return mix(mul(O, .9 + .25 * w), LINE, rim);
+    let c = tabby((ax > .5 ? y * 13 - ax * 8 : ax * 17 + 1.4) + w * 2, w); if (y < 1.05) c = mix(c, O, .35);
+    /* the white line runs beside the bridge of the nose and opens softly into the white mouth */
+    const front = sm(.2, .5, z), mid = .1 + .025 * Math.sin(y * 6) - .05 * sm(1, 1.4, y), wide = .03 + .075 * sm(1.4, .75, y) + .05 * sm(.8, .55, y), stripe = sm(wide + .05, wide - .05, Math.abs(x - mid)) * sm(1.42, 1.2, y), top = .47 + .12 * Math.exp(-(((ax - .15) / .13) ** 2)) - .3 * sm(.3, .8, ax);
+    c = mix(c, W, Math.max(Math.max(stripe, sm(top + .06, top - .06, y)) * front, sm(.26, .14, y + ax * .12) * sm(-.1, .2, z))); return mix(c, LINE, rim * .55); });
   const HB = new Builder(); HB.append(head, new T.Matrix4());
-  const iris = rgb(paris ? '#d3e04a' : '#e8a93c'), iris2 = rgb(paris ? '#8fae2c' : '#a8691c'), black = [.008, .006, .008];
-  for (const q of [-1, 1]) { const g = new T.SphereGeometry(1, 44, 32).rotateX(Math.PI / 2), P = g.attributes.position, C = [], f = [q * .2, .02, .98]; for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), u = x - f[0], v = y - f[1], r = Math.hypot(u, v); C.push(...(z < 0 || r > .8 ? black : Math.hypot(u / (paris ? .3 : .42), v / .56) < 1 ? black : mix(mix(iris, iris2, sm(.35, .75, r)), black, sm(.7, .8, r)))); } g.setAttribute('aC', new T.Float32BufferAttribute(C, 3)); HB.append(g, HB.at(q * EX, EY, ez - .135, .205, .19, .185), 20);
-    HB.sph(q * EX + .055, EY + .07, ez + .03, .036, .04, .016, '#ffffff', { seg: 8, glow: .8 }); for (let i = 0; i < 4; i++) HB.tube([[q * .2, .34 - i * .03, 1.02], [q * .6, .36 - i * .07, 1.12 - i * .03], [q * (1.02 - i * .03), .37 - i * .13, .96 - i * .04]], .0085, paris ? '#8a8894' : '#ffffff', { n: 6, rs: 3, glow: paris ? 0 : .1 }); }
-  { const nz = on(0, .43); HB.raw(new T.SphereGeometry(1, 14, 10), HB.at(0, .435, nz - .012, .1, .062, .055), paris ? '#2a262c' : '#e8736e', { win: 12 }); HB.tube([[0, .4, nz + .0], [0, .33, on(0, .33) + .005]], .011, paris ? '#050506' : '#a8645a', { n: 3, rs: 4 }); for (const q of [-1, 1]) HB.tube([[0, .33, on(0, .33) + .004], [q * .08, .27, on(q * .08, .27) + .004], [q * .19, .29, on(q * .19, .29) + .002]], .011, paris ? '#050506' : '#a8645a', { n: 6, rs: 4 }); }
-  if (paris) { HB.raw(new T.TorusGeometry(.485, .065, 8, 30), HB.at(0, -.13, .02, 1, 1, 1, 0, 1.3), '#f0b51e', { win: 12 }); HB.sph(0, -.24, .53, .085, .1, .085, '#ffd860', { seg: 10, k: 20 }); }
+  const iris = rgb(paris ? '#c9d64a' : '#b8a43c'), iris2 = rgb(paris ? '#8fae2c' : '#7d6a22'), black = [.012, .008, .008];
+  for (const q of [-1, 1]) { const g = new T.SphereGeometry(1, 44, 32).rotateX(Math.PI / 2), P = g.attributes.position, C = [], ez = on(q * EX * 1.5, EY) - .02; for (let i = 0; i < P.count; i++) { const y = P.getY(i), r = Math.hypot(P.getX(i), y); C.push(...(P.getZ(i) < 0 || r > .93 ? black : mix(mix(black, [.05, .032, .02], sm(.1, -.6, y)), mix(iris2, iris, sm(.4, -.6, y)), sm(.7, .78, r)))); } g.setAttribute('aC', new T.Float32BufferAttribute(C, 3)); HB.append(g, HB.at(q * EX, EY, ez, .262, .275, .17, q * .3, -.04), 20);
+    /* two small lights, on the same side in both eyes */
+    const lit = (u, v, r, p) => { const h = Math.sqrt(1 - u * u - v * v) * .17, X = u * .262, a = q * .3; HB.sph(q * EX + X * Math.cos(a) + h * Math.sin(a), EY + v * .275, ez + h * Math.cos(a) - X * Math.sin(a) + .004, r, r * 1.1, .014, '#ffffff', { seg: 12, glow: p, ry: a }); }; lit(-.26, .34, .054, .9); lit(.27, -.34, .026, .35);
+    for (let i = 0; i < 3; i++) HB.tube([[q * .24, .5 - i * .04, 1], [q * .72, .58 - i * .06, .98 - i * .04], [q * (1.26 - i * .04), .5 - i * .13, .72 - i * .06]], .008, paris ? '#8a8894' : '#ffffff', { n: 6, rs: 3, glow: paris ? 0 : .1 }); }
+  { const nz = on(0, .57), t = (x, y) => [x, y, on(x, y) + .008], col = paris ? '#050506' : '#a8645a'; HB.raw(new T.SphereGeometry(1, 16, 12), HB.at(0, .575, nz + .01, .09, .06, .05), paris ? '#2a262c' : '#ee8a84', { win: 12 }); HB.tube([t(0, .53), t(0, .455)], .013, col, { n: 3, rs: 4 }); for (const q of [-1, 1]) HB.tube([t(0, .46), t(q * .06, .412), t(q * .12, .406), t(q * .17, .432)], .013, col, { n: 8, rs: 4 }); }
+  if (paris) { HB.raw(new T.TorusGeometry(.56, .075, 8, 30), HB.at(0, -.13, .02, 1, 1, 1, 0, 1.3), '#f0b51e', { win: 12 }); HB.sph(0, -.24, .62, .085, .1, .085, '#ffd860', { seg: 10, k: 20 }); }
   // ---- legs
-  const paw = [ball([0, -1.17, .17], [.225, .15, .3]), ball([.1, -1.19, .36], [.09, .1, .11]), ball([-.1, -1.19, .36], [.09, .1, .11])], toes = (x, y, z, c) => z > .33 && y < -1.1 && Math.abs(Math.abs(x) - .0) < .022 ? mul(c, .72) : c;
-  const fore = skin(melt([limb([0, .25, -.02], [0, -1.12, .02], .27, .15), ...paw], .16), [-.5, -1.45, -.5], [.5, .65, .65], .062 * k, (x, y, z) => { if (paris) return toes(x, y, z, mul(O, 1)); const w = noise(x * 4, y * 3 + z); return toes(x, y, z, mix(W, O, sm(.3, .6, y + .3 * (w - .5) - z * .3))); });
-  const hind = skin(melt([ball([0, -.02, .02], [.33, .52, .46]), limb([0, -.3, -.02], [0, -.8, -.24], .24, .145), limb([0, -.8, -.24], [0, -1.12, .02], .145, .14), ...paw], .18), [-.5, -1.45, -.7], [.5, .65, .65], .062 * k, (x, y, z) => { if (paris) return toes(x, y, z, mul(O, 1)); const w = noise(x * 4 + 3, y * 3 + z); return toes(x, y, z, mix(tabby(y * 11 + w * 4, w), W, sm(-.5, -.75, y + .3 * (w - .5)))); });
+  const paw = [ball([0, -1.16, .15], [.25, .175, .29]), ball([.1, -1.19, .36], [.09, .1, .11]), ball([-.1, -1.19, .36], [.09, .1, .11])], toes = (x, y, z, c) => z > .33 && y < -1.1 && Math.abs(Math.abs(x) - .0) < .022 ? mul(c, .72) : c;
+  const fore = skin(melt([limb([0, .25, -.02], [0, -1.12, .02], .31, .2), ...paw], .16), [-.5, -1.45, -.5], [.5, .65, .65], .062 * k, (x, y, z) => { if (paris) return toes(x, y, z, mul(O, 1)); const w = noise(x * 4, y * 3 + z); return toes(x, y, z, mix(W, O, sm(.3, .6, y + .3 * (w - .5) - z * .3))); });
+  const hind = skin(melt([ball([0, -.02, .02], [.33, .52, .46]), limb([0, -.3, -.02], [0, -.8, -.24], .26, .18), limb([0, -.8, -.24], [0, -1.12, .02], .18, .18), ...paw], .18), [-.5, -1.45, -.7], [.5, .65, .65], .062 * k, (x, y, z) => { if (paris) return toes(x, y, z, mul(O, 1)); const w = noise(x * 4 + 3, y * 3 + z); return toes(x, y, z, mix(tabby(y * 11 + w * 4, w), W, sm(-.5, -.75, y + .3 * (w - .5)))); });
   // ---- the tail: small pieces with rings
   const TN = 8, tail = Array.from({ length: TN }, (_, i) => { const r0 = (paris ? .15 : .175) * (1 - i * .035), r1 = (paris ? .15 : .175) * (1 - (i + 1) * .035), e = i === TN - 1; return skin(limb([0, 0, 0], [0, 0, e ? -.3 : -.36], r0, e ? r1 * .8 : r1), [-.3, -.3, -.6], [.3, .3, .3], .06 * k, (x, y, z) => paris ? O : mix(mul(O, 1), D, sm(-.2, .35, Math.sin((i * .34 - z) * 9.2)) * .95)); });
-  const out = { body, head: HB.geo().scale(1.13, 1.1, 1.1), fore, hind, tail }; memo.set(key, out); return out;
+  const out = { body, head: HB.geo().scale(.96, .94, .94), fore, hind, tail }; memo.set(key, out); return out;
 }
 
 export function makeCat(paris, mat, fine = 1) {

@@ -184,7 +184,7 @@ export function createRoom(canvas, { onTap, onLabels, weak = false, xmas = false
   function hour() {
     const a = athens(), h = a.h + a.min / 60, day = clamp(Math.min((h - 6.5) / 2, (18.5 - h) / 2), 0, 1), low = clamp(1 - Math.abs(h - 18) / 1.6, 0, 1) + clamp(1 - Math.abs(h - 7.5) / 1.4, 0, 1);
     sun.color.set(low > .3 ? '#ffb27a' : day > .4 ? '#fff0d8' : '#8fa6e8'); sun.intensity = .55 + day * 3 + low * 1.4; hemi.intensity = .62 + day * .75; hemi.color.set(day > .3 ? '#e4ecff' : '#b9a8b8'); spot.intensity = 26 - day * 13; for (const l of L) l.intensity = l.k * (1 - day * .45); G.toneMappingExposure = 2.1 - day * .15; scene.environmentIntensity = .24 + day * .22; dust.material.opacity = .22 + day * .4;
-    hH.rotation.z = -(h % 12) / 12 * TAU; hM.rotation.z = -a.min / 60 * TAU; scr.redraw(laptop); cal.redraw(calendar); G.shadowMap.needsUpdate = true; dirty = 3; rio.pupil(day > .5 ? .3 : .52); rio.sleepy(h >= 22.5 || h < 7 ? .1 : 0); paris.pupil(.42);
+    hH.rotation.z = -(h % 12) / 12 * TAU; hM.rotation.z = -a.min / 60 * TAU; scr.redraw(laptop); cal.redraw(calendar); G.shadowMap.needsUpdate = true; dirty = 3; rio.pupil(day > .5 ? .74 : .84); rio.sleepy(h >= 22.5 || h < 7 ? .03 : 0); paris.pupil(.7);
   }
 
   /* ---------- camera: he stands in the room and looks around ---------- */
