@@ -12,6 +12,7 @@ import { visitor } from './visitor.js';
 import { parcel } from './surprises.js';
 import { createStudy, isWork, TABS } from './study.js';
 import { createEnter, doorIcon } from './enter.js';
+import { fresh, atDoor } from './fresh.js';
 import { PLACES } from './places.js';
 
 const I = { // one-line icons
@@ -213,6 +214,7 @@ const door = $('#door');
 async function start() {
   if (location.hash === '#backstage') await new Promise(res => backstage(res)); // the owner's room opens before the city is drawn
   const t0 = performance.now(), ok = loadAll();
+  if (window.METRO?.api) fresh(); // DATA.preview is known only after loadAll
   try { await Promise.race([document.fonts.load('90px "GFS Didot"', 'THE STAGE'), new Promise(r => setTimeout(r, 2500))]); } catch {}
   try {
     const { createCity } = await import('./city.js'); const s = athens(); const L = new Map();
@@ -222,13 +224,13 @@ async function start() {
   } catch (e) { console.error(e); document.body.style.background = 'linear-gradient(#141f4c,#6a3a5c 60%,#120f26)'; $('#doorline').textContent = 'This device cannot draw the city. Every room still works.'; }
   visitor(() => { study.on ? study.leave() : 0; meet('rio'); }); dock(); let good = await ok;
   if (!good) { $('#doorline').textContent = 'This door opens with the secret word.'; const f = el('<form><input id="word" type="password" aria-label="Secret word" autocomplete="current-password" style="width:200px;background:#ffffff1c"><button class="btn" style="background:#ffcf9d;color:#241a3a">Open</button></form>'); $('#door>div').append(f); await new Promise(res => f.onsubmit = async e => { e.preventDefault(); store.set('word', $('#word').value); $('#doorline').textContent = 'One moment…'; if (await refresh()) res(); else $('#doorline').textContent = 'Not that one. Try again.'; }); app.lamps(); }
+  if (!DATA.preview) await atDoor(); // a new version comes in before the door opens
   const q = new URLSearchParams(location.search), shared = [q.get('su'), q.get('sx'), q.get('st')].filter(Boolean); if (shared.length) history.replaceState(null, '', location.pathname + location.hash);
   if (!shared.length && !location.hash.slice(1)) await study.warm().catch(console.error); // the studio is the first screen: it is built behind the door
   const loc = location.hash.slice(1), big = bigDay(); if (big) $('#doorline').textContent = big.title;
   setTimeout(() => { ready = true; door.classList.add('open'); if (big && big.loud) city?.comet(1); if (shared.length) study.show('wall', { link: shared.find(t => /https?:\/\//.test(t)) || shared[0], title: q.get('st') || '' }); else if (ROOMS.some(r => r.id === loc)) { if (!isWork(loc)) visit(ROOMS.find(r => r.id === loc).d); open(loc); } else if (loc === 'study') study.show(); else if (loc === 'hug') hug(); else if (PLACES[loc]) inside.open(loc); else if (DISTRICTS[loc]) visit(loc); else if (loc !== 'land') study.show(); }, Math.max(0, (calm ? 300 : 2300) - (performance.now() - t0)));
   setTimeout(() => people().catch(() => {}), 2500); if (city) setTimeout(() => import('./evening.js').then(m => m.createEvening({ city: () => city, walkers: people, home, clear: async () => { $('.pop')?.remove(); for (const w of app.wins.values()) if (!w.el.classList.contains('min')) minimise(w); inside.leave(true); $('#street').hidden = true; await new Promise(r => { if (study.on) study.leave(r); else r(); }); city.shift(0); city.active(true); } })).catch(() => {}), 1800); setTimeout(hint, 4200); setTimeout(parcel, 5200); addEventListener('surprise-new', () => setTimeout(parcel, 1200));
   weather(); if (!DATA.preview) setInterval(async () => { if (!document.hidden) { await refresh(); app.lamps(); parcel(); } }, 120000);
-  if ('serviceWorker' in navigator && !DATA.preview) navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 document.addEventListener('pointerdown', () => { if (!heard) { heard = true; if (store.get('radio', false)) { $('#bRadio').setAttribute('aria-pressed', true); radio(city?.where() || 'home'); } } }, { once: true });
 addEventListener('hashchange', () => { if (!ready) return; const h = location.hash.slice(1); if (ROOMS.some(r => r.id === h)) open(h); else if (h === 'study') study.show(); else if (h === 'hug') hug(); else if (h === 'backstage') backstage(); else if (PLACES[h]) inside.open(h); else if (DISTRICTS[h]) visit(h); });
