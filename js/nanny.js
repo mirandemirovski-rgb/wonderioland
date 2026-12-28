@@ -72,7 +72,7 @@ export const PARTS = [
       ['nanny', 'I am not crying. It is the mascara. It is very moved.', 'drama'],
     ] },
   { id: 'midnight', at: '22:30', near: [-26, 78], title: 'Before midnight', what: 'One suitcase leaves. Ten stay.', bags: true,
-    cast: { nanny: [0, .1, 0, 'hips'], bubu: [-1.5, .1, .4], dudu: [-2.75, 0, .5], mother: [1.7, -.1, -.3], grandma: [3.1, .1, -.4], rio: [-.9, 1.1, .15, 'sit', .52] }, paris: [-3.9, 1.6, .4, 'sleep'],
+    cast: { nanny: [0, .1, 0, 'hips'], bubu: [-1.5, .1, .4], dudu: [-2.75, 0, .5], mother: [1.7, -.1, -.3], grandma: [3.1, .1, -.4], rio: [-.9, 1.1, .15, 'sit', .52] }, paris: [-3.75, 1.35, 1.25, 'sleep'],
     lines: [
       ['nanny', 'Darlings, I have to go back. {boss} called. He can’t find the children. They are in their beds. He did not look there.', 'phone'],
       ['bubu', 'And the suitcases?', 'stand'],

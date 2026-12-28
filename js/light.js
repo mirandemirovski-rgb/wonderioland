@@ -59,7 +59,7 @@ void main(){
   else if(kd==21){float a=ns(vP.xz*34.+vP.y*21.),b=ns(vec2(vP.x*60.-vP.y*30.,vP.z*60.+vP.y*24.));alb*=.88+.14*a+.1*b;gloss=.07;}
   else alb*=.93+.12*fb(vP.xz*.9+vP.y*.7);
   if(kd==10){ // one pane of glass
-    glass=1.;float s=h1(floor(vec2(vW.y*13.7,vW.y*3.1)));float on=step(h1(vec2(s*7.,floor(uT*.05+s*9.))),.62*uLit);vec3 warm=mix(vec3(1.,.62,.3),vec3(1.,.82,.56),s);
+    glass=1.;float sd=floor(vW.y*512.+.37)/512.,s=h1(floor(vec2(sd*13.7,sd*3.1)+.013));float on=step(h1(vec2(s*7.,floor(uT*.05+s*9.))),.62*uLit);vec3 warm=mix(vec3(1.,.62,.3),vec3(1.,.82,.56),s);
     float cur=smoothstep(.3,.36,abs(vF.x))*.55;e+=warm*vec3(1.,.84,.6)*on*uNight*(1.02-.5*vF.y)*(1.-cur*.6);alb=mix(mix(vec3(.05,.1,.15),vec3(.1,.17,.22),vF.y+.5),vec3(.75,.66,.55),cur*.7);
   }
   if(kd>0&&kd<5){ // rows of windows, for big and far walls
@@ -69,13 +69,13 @@ void main(){
     vec2 aa=fw*.8+.01,b=smoothstep(pad-aa,pad+aa,q)*smoothstep(pad-aa,pad+aa,1.-q);float in_=b.x*b.y;
     vec2 pf=pad-vec2(.07,.05);vec2 bf=smoothstep(pf-aa,pf+aa,q)*smoothstep(pf-aa,pf+aa,1.-q);float fr_=kd==4?0.:bf.x*bf.y*(1.-in_);
     float bar=kd==4?0.:max(smoothstep(.03+aa.x,.012,abs(q.x-.5)),smoothstep(.022+aa.y,.01,abs(q.y-.56)));in_*=1.-bar;fr_=max(fr_,b.x*b.y*bar);
-    float s=h1(id+floor(vW.y*13.7)+.5),tick=floor(uT*.05+s*9.),on=h1(id*1.7+vW.y+mod(tick,17.)),floorOn=step(.86,h1(vec2(id.y,vW.y)));
+    float sd=floor(vW.y*64.+.37)/64.,s=h1(id+floor(sd*13.7+.013)+.5),tick=floor(uT*.05+s*9.),on=h1(id*1.7+sd+mod(tick,17.)),floorOn=step(.86,h1(vec2(id.y,sd)));
     float lit=step(on,(kd==4?.93:.34+.3*floorOn)*uLit);
     vec3 warm=mix(vec3(1.,.66,.34),vec3(1.,.84,.62),s);warm=mix(warm,vec3(1.,.42,.46),step(.93,fract(s*7.3)));warm=mix(warm,vec3(.5,.78,1.),step(.95,fract(s*13.1)));
     float cur=step(fract(s*31.),.5)*smoothstep(.2,.17,abs(q.x-.5)-.0)*0.+step(fract(s*31.),.5)*step(.17,abs(q.x-.5));
     vec3 room=warm*(.65+.5*q.y)*(1.-cur*.5)*(.55+1.1*fract(s*5.1));
     float avg=(1.-2.*pad.x)*(1.-2.*pad.y);
-    e+=room*vec3(1.,.88,.68)*mix(avg*.42*uLit,in_*lit,k)*uNight*1.35;glass=mix(avg*.6,in_,k);
+    e+=room*vec3(1.,.88,.68)*mix(avg*.42*uLit,in_*lit,k)*uNight*(kd==4?.52:1.35);glass=mix(avg*.6,in_,k);
     vec3 gl=mix(vec3(.04,.08,.12),vec3(.13,.24,.32),q.y);gl=mix(gl,vec3(.7,.62,.52),kd==4?0.:cur*.45*(1.-uNight*.5));alb=mix(alb,gl,glass*.9);
     if(kd!=4){alb=mix(alb,vec3(.86,.8,.7),fr_*k);float sill=smoothstep(pad.x-.12,pad.x-.1,q.x)*smoothstep(pad.x-.12,pad.x-.1,1.-q.x);alb=mix(alb,vec3(.8,.74,.64),sill*k*smoothstep(.0,.01,q.y-(pf.y-.05))*step(q.y,pf.y));alb*=1.-.35*k*sill*smoothstep(.07,0.,abs(q.y-(pf.y-.09)));alb*=1.-.3*k*in_*smoothstep(1.-pad.y-.14,1.-pad.y,q.y);}
   }
