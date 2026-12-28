@@ -31,7 +31,7 @@ function shapes(paris) {
     return [c, l, [n[0] * .15, -.7, z > .2 ? .1 : -.35]];
   });
   /* ---- the head; its own zero is the top of the neck ---- */
-  const eh = paris ? 1.08 : 1, ears = [-1, 1].map(s => { const f = limb([s * .45 * slim, 1.3, .0], [s * .8 * slim, 1.98 * eh, -.02], .36, .07), g = (x, y, z) => f(x, y, .02 + (z - .02) * 1.75) * .72; g.k = .16; return g; }), holes = [-1, 1].map(s => limb([s * .52 * slim, 1.45, .22], [s * .76 * slim, 1.83 * eh, .11], .19, .045));
+  const eh = paris ? 1.08 : 1, ears = [-1, 1].map(s => { const f = limb([s * .45 * slim, 1.3, .0], [s * .8 * slim, 1.98 * eh, -.02], .36, .07), g = (x, y, z) => f(x, y, .02 + (z - .02) * 1.75) * .72; g.k = .16; return g; }), holes = [-1, 1].map(s => limb([s * .56 * slim, 1.5, .2], [s * .76 * slim, 1.83 * eh, .11], .165, .045));
   const skull = carve(melt([ball([0, .86, .06], [.94 * slim, .9, .85]), ...[-1, 1].map(s => ball([s * .5 * slim, .5, .3], [.52 * slim, .4, .48])), limb([0, .84, .72], [0, .56, .9], .2, .12), ball([.12, .455, .9], [.18, .135, .15]), ball([-.12, .455, .9], [.18, .135, .15]), ball([0, .33, .8], [.17, .11, .15]), ball([0, .1, 0], [.5, .4, .46]), ...ears], .22), [...holes, ...[-1, 1].map(s => ball([s * EX * slim, EY, .94], [.225, .235, .2]))], .07);
   const on = (x, y) => { let z = 1.5; for (let i = 0; i < 90; i++) { const d = skull(x, y, z); if (d < .002) break; z -= Math.max(.002, d * .6); } return z; };
   const head = furred(skull, [-1.35, -.45, -1], [1.35, 2.3 * eh, 1.3], .05, (x, y, z, n) => {
@@ -44,7 +44,7 @@ function shapes(paris) {
     const top = .47 + .12 * Math.exp(-(((ax - .15) / .13) ** 2)) - .3 * sm(.3, .8, ax), under = sm(top + .045, top - .045, y + q), bridge = sm(.085, .05, Math.abs(x + .012)) * sm(.5, .56, y);
     const white = Math.max(stripe, under * (1 - bridge)) * front;
     c = mix(c, mul(W, .97 + .04 * v), Math.max(white, sm(.26, .14, y + ax * .12) * sm(-.1, .2, z)));
-    if (!paris) c = mix(c, PINK, .16 * sm(.26, .05, Math.hypot(ax - .56, (y - .5) * 1.3)) * front); c = mix(c, RIM, rim * .6);
+    if (!paris) c = mix(c, PINK, .16 * sm(.26, .05, Math.hypot(ax - .56, (y - .5) * 1.3)) * front); c = mix(c, RIM, rim * .45);
     const l = (y > 1.35 && ax > .35 ? .055 : z > .86 ? .035 : z > .5 ? .06 : .11) * (z > .4 ? mixn(.15, 1, sm(.26, .36, eye)) : 1) * (ax > .6 && y < .75 ? 1.5 : 1) * fur;
     return [c, l, down];
   });
@@ -88,7 +88,7 @@ export function sitter({ paris = false, shells = 14 } = {}) {
   lidF[0].side = T.DoubleSide; { const n = half.attributes.position.count, fill = (k, v) => half.setAttribute(k, new T.BufferAttribute(new Float32Array(n * v.length).map((_, i) => v[i % v.length]), v.length)); fill('color', mul(S.O, .97)); fill('aL', [paris ? .14 : .2]); fill('aD', [0, .5, 0]); fill('aT', [0]); }
   /* the lids wear the same fur, so closed eyes sink into the face like a real cat's */
   const lid = () => { const q = new T.Group(), b = new T.InstancedMesh(half, lidF[1], 7); for (let i = 0; i < 7; i++) b.setMatrixAt(i, I); b.frustumCulled = false; q.add(new T.Mesh(half, lidF[0]), b); return q; };
-  const eyes = [-1, 1].map(s => { const e = new T.Group(), x = s * EX * S.slim; e.position.set(x, EY, S.on(x * 1.5, EY) - .02); e.rotation.set(-.04, s * .36, -s * .16, 'YXZ'); e.scale.set(.262, .275, .17); const up = lid(), dn = lid(); up.add(new T.Mesh(edge, lash)); e.add(new T.Mesh(ball1, eyeM), up, dn); e.up = up; e.dn = dn; hd.add(e); return e; });
+  const eyes = [-1, 1].map(s => { const e = new T.Group(), x = s * EX * S.slim; e.position.set(x, EY, S.on(x * 1.5, EY) - .02); e.rotation.set(-.04, s * .36, -s * .16, 'YXZ'); e.scale.set(.262, .275, .17); const up = lid(), dn = lid(); const rim = new T.Mesh(edge, lash), arc = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3([-.66, -.4, 0, .4, .66].map(u => { const v = .16 - .82 * u * u; return new T.Vector3(u, v, Math.sqrt(1 - u * u - v * v) * 1.42); })), 24, .05, 8), lash); arc.visible = false; up.add(rim); e.add(arc); e.rim = rim; e.arc = arc; e.add(new T.Mesh(ball1, eyeM), up, dn); e.up = up; e.dn = dn; hd.add(e); return e; });
   /* nose, mouth, whiskers */
   const flesh = new T.MeshStandardMaterial({ color: paris ? '#1d1920' : '#ee8f86', roughness: .38 }), dark = new T.MeshStandardMaterial({ color: paris ? '#050506' : '#a9665a', roughness: .8 }), nz = S.on(0, .57), nose = new T.Mesh(new T.SphereGeometry(1, 24, 18), flesh); { const P = nose.geometry.attributes.position; for (let i = 0; i < P.count; i++) P.setX(i, P.getX(i) * (1 + P.getY(i) * .45)); nose.geometry.computeVertexNormals(); } nose.scale.set(.085, .058, .05); nose.position.set(0, .575, nz + .012); hd.add(nose);
   const line = (pts, r, m, n = 10) => { const t = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(p => new T.Vector3(...p))), n, r, 6), m); hd.add(t); return t; }, at = (x, y, o = .03) => [x, y, S.on(x, y) + o]; line([at(0, .53, .03), at(0, .455, .034)], .011, dark, 4); for (const s of [-1, 1]) line([at(0, .46, .034), at(s * .06, .412, .034), at(s * .12, .406, .034), at(s * .17, .432, .032)], .0105, dark, 16);
@@ -101,7 +101,7 @@ export function sitter({ paris = false, shells = 14 } = {}) {
     step(dt, still) {
       st.t += dt; const k = 1 - Math.exp(-dt * 4.2); st.yaw += (st.ty - st.yaw) * k; st.nod += (st.tn - st.nod) * k; st.tilt += (st.tt - st.tilt) * k; st.joy = Math.max(0, st.joy - dt); st.blink -= dt; if (st.blink < -.16) st.blink = 2.5 + Math.random() * 4;
       const goal = still ? 0 : st.joy > 0 ? .93 : st.blink < 0 ? 1 : st.sleepy; st.shut += (goal - st.shut) * (1 - Math.exp(-dt * (goal > st.shut ? 26 : 12))); if (still) st.shut = goal;
-      hd.rotation.set(-st.nod + (still ? 0 : Math.sin(st.t * 1.1) * .012), st.yaw, TILT + st.tilt + (st.joy > 0 ? Math.sin(st.t * 5) * .05 : 0), 'YXZ'); eyeU.uG.value.set(-clamp(st.yaw, -.5, .5) * .1, -clamp(st.nod, -.4, .4) * .12); for (const e of eyes) { e.up.rotation.x = LID + st.shut * (.42 - LID); e.dn.rotation.x = Math.PI + .82 - st.shut * .5; e.dn.visible = st.shut > .3; e.scale.z = .17 - .1 * st.shut * st.shut; }
+      hd.rotation.set(-st.nod + (still ? 0 : Math.sin(st.t * 1.1) * .012), st.yaw, TILT + st.tilt + (st.joy > 0 ? Math.sin(st.t * 5) * .05 : 0), 'YXZ'); eyeU.uG.value.set(-clamp(st.yaw, -.5, .5) * .1, -clamp(st.nod, -.4, .4) * .12); for (const e of eyes) { e.up.rotation.x = LID + st.shut * (.55 - LID); e.dn.rotation.x = Math.PI + .82 - st.shut * .66; const c = sm(.5, .85, st.shut), w = 1 + .16 * c; e.dn.visible = st.shut > .3; e.rim.visible = c < .6; e.arc.visible = c >= .6; e.up.scale.setScalar(w); e.dn.scale.setScalar(w); e.scale.z = .17 - .07 * c; }
       uni.breath.value = still ? 0 : Math.sin(st.t * 1.9) * .012; uni.sway.value = still ? 0 : st.t * 1.25;
     } };
 }
