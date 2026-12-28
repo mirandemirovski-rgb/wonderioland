@@ -170,15 +170,15 @@ export function createCity(canvas, { onTap, onLabels, onDoors, onTravel, calm = 
   const pBright = pass('uniform sampler2D t;uniform vec2 px;varying vec2 v;void main(){vec3 c=vec3(0.);for(int i=0;i<4;i++){vec2 o=vec2(i<2?-1.:1.,(i==0||i==2)?-1.:1.);vec3 s=min(texture2D(t,v+o*px).rgb,vec3(6.));c+=s;}c*=.25;float l=max(c.r,max(c.g,c.b));gl_FragColor=vec4(c*smoothstep(.62,1.5,l),1.);}', { t: { value: null }, px: { value: new T.Vector2() } });
   const pCopy = pass('uniform sampler2D t;varying vec2 v;void main(){gl_FragColor=texture2D(t,v);}', { t: { value: null } });
   const pBlur = pass('uniform sampler2D t;uniform vec2 d;varying vec2 v;void main(){vec3 c=texture2D(t,v).rgb*.2;c+=(texture2D(t,v+d*1.4).rgb+texture2D(t,v-d*1.4).rgb)*.19;c+=(texture2D(t,v+d*3.3).rgb+texture2D(t,v-d*3.3).rgb)*.13;c+=(texture2D(t,v+d*5.2).rgb+texture2D(t,v-d*5.2).rgb)*.08;gl_FragColor=vec4(c,1.);}', { t: { value: null }, d: { value: new T.Vector2() } });
-  const pOut = pass(`uniform sampler2D t,b,c;uniform vec2 px;uniform float uT,uF,uTS,uN,uDim;varying vec2 v;
+  const pOut = pass(`uniform sampler2D t,b,c;uniform vec2 px;uniform float uT,uF,uTS,uN,uDim,uBl;varying vec2 v;
   vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
   void main(){float k=smoothstep(.12,.52,abs(v.y-uF))*uTS;vec3 s=texture2D(t,v).rgb;
   if(k>.02){float w=1.;for(int i=1;i<15;i++){float f=float(i);float a=f*2.39996,r=sqrt(f/14.)*k*7.;s+=min(texture2D(t,v+vec2(cos(a),sin(a))*r*px).rgb,vec3(4.));w+=1.;}s/=w;}
-  float bl=mix(.3,1.,uN);s+=(texture2D(b,v).rgb*.55+texture2D(c,v).rgb*.62)*bl;
+  float bl=mix(.3,1.,uN);s+=(texture2D(b,v).rgb*.55+texture2D(c,v).rgb*.62)*bl*uBl;
   s*=mix(.62,1.06,uN);s=aces(s);s=pow(s,vec3(1./2.2));
   float vg=smoothstep(1.25,.35,length((v-.5)*vec2(1.05,1.15)));s*=mix(.72,1.,vg);
   s=mix(s,s*s*(3.-2.*s),.3);float lu=dot(s,vec3(.3,.59,.11));s=max(mix(vec3(lu),s,1.06),0.);s*=1.-uDim;
-  float g=fract(sin(dot(v*vec2(913.,717.)+fract(uT)*7.,vec2(12.9898,78.233)))*43758.5453);s+=(g-.5)*.022;gl_FragColor=vec4(s,1.);}`, { t: { value: null }, b: { value: null }, c: { value: null }, px: { value: new T.Vector2() }, uT: U.uT, uF: { value: .47 }, uTS: { value: 1 }, uN: U.uNight, uDim: { value: 0 } });
+  float g=fract(sin(dot(v*vec2(913.,717.)+fract(uT)*7.,vec2(12.9898,78.233)))*43758.5453);s+=(g-.5)*.022;gl_FragColor=vec4(s,1.);}`, { t: { value: null }, b: { value: null }, c: { value: null }, px: { value: new T.Vector2() }, uT: U.uT, uF: { value: .47 }, uTS: { value: 1 }, uN: U.uNight, uDim: { value: 0 }, uBl: { value: 1 } });
   const run = (mt, to) => { quad.material = mt; R.setRenderTarget(to); R.render(qs, qc); };
 
   /* ---------- camera ---------- */
@@ -316,7 +316,7 @@ export function createCity(canvas, { onTap, onLabels, onDoors, onTravel, calm = 
     night: () => U.uNight.value, who, ctx: { mk, mat, scene, deck, along, WAY, noMirror, clear, roomy, free, pets, doors, cam, calm, spots: SPOTS, U }, pets, clear, /* a finger that starts on a name can still travel; a short touch opens the name */ grab(e, w) { down(e); word = w; },
     follow(id) { where = null; idle = 0; fol = id; const c = who(id), big = c.r > 4, near = c.r < .8, v = near && bestView(c, c.mid ? c.face + .25 : c.g.rotation.y + .4, 11 * Math.min(fit, 1.55)); place({ x: c.g.position.x, y: c.g.position.y + (c.tall ? c.tall * .55 : c.r * 1.8), z: c.g.position.z, az: big ? S.az : near ? v[0] : c.g.rotation.y + .7, pol: big ? 1.3 : near ? v[1] : 1.2, d: big ? 150 : near ? 11 : 24 + c.r * 11 }); }, following: () => fol,
     /* the camera of a scene */
-    shot(o) { fol = null; where = null; roam = true; idle = 0; place({ pol: 1.36, ...o }); }, sparkle(x, y, z) { bst.p = [x, y, z]; if (!calm) { bst.t = 0; burst.visible = true; } },
+    haze(v) { pOut.uniforms.uBl.value = v; }, shot(o) { fol = null; where = null; roam = true; idle = 0; place({ pol: 1.36, ...o }); }, sparkle(x, y, z) { bst.p = [x, y, z]; if (!calm) { bst.t = 0; burst.visible = true; } },
     rioHome(v) { if (v && fol === 'rio') { fol = null; roam = true; } pets.home(v, G.x, G.z); },
     rio: () => ({ act: pets.doing(), play: pets.play, tap: pets.tap }), paris: () => pets.walks(),
     bear: id => ({ act: pets.bears.doing(id), tap: what => pets.bears.tap(id, what, G.az), call: pets.bears.call, love: () => pets.bears.love(pets[id]) }),

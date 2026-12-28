@@ -4,7 +4,7 @@ import { TAU, clamp, lerp, sm } from './land.js';
 import { Kit } from './build.js';
 import { FIGURES } from './figures.js';
 import { FOLK, away, nameOf } from './folk.js';
-import { fill, nameFor, visitors } from './guests.js';
+import { evening, fill, nameFor, visitors } from './guests.js';
 import { VISIT } from './figures-visit.js';
 import { TALK } from './nanny.js';
 
@@ -61,7 +61,7 @@ export function createWalkers({ mat, scene, deck, along, WAY, noMirror, clear, p
   /* visitors, and those who stayed after an evening: they walk all day */
   function guests() {
     const L = visitors(), want = new Set(L.map(([id]) => 'v-' + id)); for (const id of [...list.keys()]) if (id[0] === 'v' && !want.has(id)) list.get(id).gone();
-    L.forEach(([id, door], i) => { if (list.has('v-' + id)) return; const c = person({ id: 'v-' + id, make: VISIT[id], name: () => nameFor(id), plan: stroll(id, door, 90 + i * 170), r: id === 'mother' ? .52 : .44, sp: id === 'nanny' ? 7.5 : 6, rank: 2.4 - i * .1 }); c.words = { note: 'On vacation', say: TALK[id].say.map(fill), acts: [...TALK[id].acts], who: id }; });
+    L.forEach(([id, door], i) => { if (list.has('v-' + id)) return; const c = person({ id: 'v-' + id, make: VISIT[id], name: () => nameFor(id), plan: stroll(id, door, 90 + i * 170), r: id === 'mother' ? .52 : .44, sp: id === 'nanny' ? 7.5 : 6, rank: 2.4 - i * .1 }); c.words = { note: evening()?.id === 'nanny' ? 'On vacation' : id === 'nanny' ? 'Here for a visit' : 'Lives here now', say: TALK[id].say.map(fill), acts: [...TALK[id].acts], who: id }; });
   }
   let out = null;
   function check() {

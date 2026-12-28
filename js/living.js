@@ -66,7 +66,7 @@ export function createLiving({ roomy, clear, open, mk, mat, scene, deck, along, 
   const bears = createBears({ roomy, open, mk, mat, scene, deck, along, way: WAY[1], noMirror, calm });
   DO.family = () => { const f = bears.family(); return { ...(f?.rio || rio.last), pose: 'sit', yaw: Math.sin(performance.now() / 1400) * .5, s: CAT, floor: 1 }; };
   const order = c => { const l = ACTS.map(x => x[0]); let s = (c * 7919 + 17) % 2147483647 || 1; for (let i = l.length - 1; i > 0; i--) { s = s * 16807 % 2147483647; const j = s % (i + 1); [l[i], l[j]] = [l[j], l[i]]; } return l; };
-  let own = null, inn = false, act_ = null, hop = -1, cur = null, pose = {}, fresh = false, sleepy = false, now = { act: '', t: 0 };
+  let own = null, inn = false, act_ = null, held = {}, hop = -1, cur = null, pose = {}, fresh = false, sleepy = false, now = { act: '', t: 0 };
   const clock = () => Date.now() / 1000;
   function plan(a) {
     if (sleepy) return { act: 'nap', t: 20, n: Math.floor(a / 86400) };
@@ -88,7 +88,7 @@ export function createLiving({ roomy, clear, open, mk, mat, scene, deck, along, 
     if (cur === 'carpet') carpet.rotation.z = Math.sin(tt * 2.4) * .05;
     if (cur === 'ball') { ball.position.set(o.p[0], o.base + .88 * k, o.p[2]); ball.rotation.set(o.roll, o.ry, 0, 'YXZ'); ball.scale.setScalar(Math.max(.001, k * .4)); }
     if (cur === 'clones') twins.forEach((t, i) => { const q = o.line((i + 1) * 1.75); t.pose('stand', dt, { amp: 1, sp: 6.5, tt: tt + i, hard, yaw: i === 3 ? Math.sin(tt) * .8 : 0 }); put(t, { ...q, s: CAT * (1 - i * .08), floor: 1 }, k); });
-    if (act_?.rio) { const q = act_.rio; rio.pose(q.pose || 'sit', dt, { amp: q.amp || 0, sp: 7, tt, yaw: q.yaw || 0 }); put(rio, { p: [q.x, deck(q.x, q.z) + .02 + (q.y || 0) + j * .7, q.z], ry: q.ry, s: CAT * (q.s || 1), floor: !q.y }, q.k ?? 1); rio.r = CAT; rio.k = q.k ?? 1; for (const e in prop) prop[e].forEach(m => m.visible = false); ball.visible = false; twins.forEach(t => { t.g.visible = t.shade.visible = false; }); cur = null; }
+    if (act_?.rio) { const q = act_.rio; rio.v = held.rio || rio.v; rio.pose(q.pose || 'sit', dt, { amp: q.amp || 0, sp: 7, tt, yaw: q.yaw || 0 }); put(rio, { p: [q.x, deck(q.x, q.z) + .02 + (q.y || 0) + j * .7, q.z], ry: q.ry, s: CAT * (q.s || 1), floor: !q.y }, q.k ?? 1); held.rio = [...rio.v]; rio.r = CAT; rio.k = q.k ?? 1; for (const e in prop) prop[e].forEach(m => m.visible = false); ball.visible = false; twins.forEach(t => { t.g.visible = t.shade.visible = false; }); cur = null; }
     if (inn && !act_?.rio) { rio.k = 0; rio.g.visible = rio.shade.visible = ball.visible = false; twins.forEach(t => { t.g.visible = t.shade.visible = false; }); cur = null; } else rio.g.visible = true;
     // Paris: a slow walk, a long look at nothing, a sleep. Near Rio, he looks the other way
     const C = 170, n = Math.floor(a / C), m = calm ? 100 : a - n * C, d = (n % 5000) * 85 + Math.min(m, 85), q = way(WAY[1], -d * .5), act = m < 85 ? 'stand' : m < 115 ? 'sit' : 'sleep', back = m > 163 ? 'stand' : act;
@@ -98,7 +98,7 @@ export function createLiving({ roomy, clear, open, mk, mat, scene, deck, along, 
     if (nap) { if (hard) paris.v = [...POSE.sit]; paris.pose('sit', dt, { tt: tt * .7, yaw: Math.sin(tt * .23) * .5 }); put(paris, { p: [o.p[0] + 1.35, o.p[1], o.p[2] + .1], ry: o.ry + .75, s: TOM * 1.5, floor: 1 }, edge); }
     else if (w.act === 'family') { const f = bears.family(); if (f) { rio.last = f.rio; paris.pose('sit', dt, { tt: tt * .7, yaw: Math.sin(tt * .23) * .3 }); put(paris, { ...f.paris, s: TOM, floor: 1 }, f.k); } }
     else put(paris, { ...q, s: TOM, floor: 1 }, edge);
-    if (act_?.paris) { const q = act_.paris; paris.pose(q.pose || 'stand', dt, { amp: q.amp || 0, sp: 4, tt: tt * .7 }); put(paris, { p: [q.x, deck(q.x, q.z) + .02, q.z], ry: q.ry, s: TOM, floor: 1 }, q.k ?? 1); paris.k = q.k ?? 1; }
+    if (act_?.paris) { const q = act_.paris; paris.v = held.paris || paris.v; paris.pose(q.pose || 'stand', dt, { amp: q.amp || 0, sp: 4, tt: tt * .7 }); put(paris, { p: [q.x, deck(q.x, q.z) + .02, q.z], ry: q.ry, s: TOM, floor: 1 }, q.k ?? 1); paris.k = q.k ?? 1; held.paris = [...paris.v]; }
     paris.r = nap ? TOM * 1.5 : TOM; if (!act_?.paris) paris.k = edge; paris.does = nap || w.act === 'family' ? 'near' : back === 'stand' ? 'walk' : back;
   }
   /* who is on the ground now, how wide he is, and if he stands still. Friends who sit together are one group */
@@ -115,7 +115,7 @@ export function createLiving({ roomy, clear, open, mk, mat, scene, deck, along, 
     /* there is only one Rio: when he is in the studio he is not here. When he comes, he comes running, near the place one looks at */
     home(v, x = 0, z = 0) { if (!!v === inn) return; inn = !!v; if (inn) { own = null; return; } let bd = 1e9; for (const w of WAY) for (let u = 0; u < w.len; u += 2) { const p = along(w, u), d = Math.hypot(p[0] - x, p[1] - z); if (d < bd) { bd = d; came = [w, u]; } } own = { act: 'arrive', a: clock(), len: 9 }; cur = null; if (!calm) hop = 0; }, isHome: () => inn,
     /* a scene: { bubu, dudu, rio, paris }, each { x, z, ry, pose, amp }. null: everybody goes back to what they were doing */
-    stage(v) { act_ = v; cur = null; bears.stage(v); },
+    stage(v) { act_ = v; held = {}; cur = null; bears.stage(v); },
     play(id) { own = { act: id, a: clock() }; cur = null; }, tap() { if (hop < 0 && !calm) hop = 0; }, sleep(v) { sleepy = v; },
   };
 }

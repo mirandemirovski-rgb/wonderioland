@@ -3,7 +3,7 @@
 // x runs to the right, z comes toward the camera, turn 0 looks at the camera. Paris is never told anything.
 export const PARTS = [
   { id: 'suitcases', at: '18:00', near: [62, 14], title: 'Eleven suitcases', what: 'They arrive. The land is not ready.', bags: true,
-    cast: { nanny: [0, 0, 0, 'hips'], mother: [1.6, -.3, -.2], grandma: [3, 0, -.3], bubu: [-1.7, .1, .5], dudu: [-3.1, 0, .6], rio: [.15, 1.35, .2, 'sit'] }, paris: [-6, 6, -1.7],
+    cast: { nanny: [0, 0, 0, 'hips'], mother: [1.6, -.3, -.2], grandma: [3, 0, -.3], bubu: [-1.7, .1, .5], dudu: [-3.1, 0, .6], rio: [.85, 1.3, -.1, 'sit'] }, paris: [-6, 6, -1.7],
     lines: [
       ['nanny', 'Hello-o-o! We are here! Nobody move. Except you two. You move the suitcases.', 'drama'],
       ['bubu', 'How long are you staying?', 'wave'],
@@ -72,7 +72,7 @@ export const PARTS = [
       ['nanny', 'I am not crying. It is the mascara. It is very moved.', 'drama'],
     ] },
   { id: 'midnight', at: '22:30', near: [-26, 78], title: 'Before midnight', what: 'One suitcase leaves. Ten stay.', bags: true,
-    cast: { nanny: [0, .1, 0, 'hips'], bubu: [-1.5, .1, .4], dudu: [-2.75, 0, .5], mother: [1.7, -.1, -.3], grandma: [3.1, .1, -.4], rio: [-.7, 1.4, 0, 'sit'] }, paris: [-3.9, 1.6, .4, 'sleep'],
+    cast: { nanny: [0, .1, 0, 'hips'], bubu: [-1.5, .1, .4], dudu: [-2.75, 0, .5], mother: [1.7, -.1, -.3], grandma: [3.1, .1, -.4], rio: [-.9, 1.1, .15, 'sit', .52] }, paris: [-3.9, 1.6, .4, 'sleep'],
     lines: [
       ['nanny', 'Darlings, I have to go back. {boss} called. He can’t find the children. They are in their beds. He did not look there.', 'phone'],
       ['bubu', 'And the suitcases?', 'stand'],
@@ -83,7 +83,7 @@ export const PARTS = [
       ['nanny', 'And you, gorgeous. Yes, you, with the phone. Listen to me. A good year is like good hair. It needs volume, and nobody has to know how you did it.', 'point'],
       ['nanny', 'So. How do we finish?', 'hips', { ask: [['With fireworks', [['all', 'Everybody looks up. Even {mother} stops eating, for almost four seconds.', '', { fx: 'fireworks', party: true }]]], ['With a dance', [['all', 'Nobody leads. {grandma} leads.', '', { fx: 'fireworks', party: true }]]]] }],
       ['nanny', 'Happy New Year, my loves! Ma, put the lamp back!', 'kiss', { party: true }],
-      ['all', 'Paris slept through all of it. He had a wonderful evening.', '', { near: 'paris' }],
+      ['all', 'Paris lay there the whole time. He noticed nothing. He had a wonderful evening.', '', { near: 'paris' }],
     ] },
 ];
 /* what they say when he meets them on the path */

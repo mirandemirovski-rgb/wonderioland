@@ -1,7 +1,7 @@
 // The visitors of the special evenings, drawn in the same way as the people of the places (figures.js). Our own cartoon figures: a type, a silhouette, a way to stand.
 import * as T from 'three';
 import { sm } from './land.js';
-import { TAU, V, taper, curl, body, limb, eyes, lids, lips, shade, pearls, skull, blink, mouth } from './figures.js';
+import { TAU, V, taper, curl, body, limb, lids, shade, pearls, skull, blink, mouth } from './figures.js';
 
 /* two legs that can walk: thigh, knee, foot. shoe: 'heel', 'flat' or 'trainer' */
 function legs(q, S, { y = .84, x = .078, r = .075, skin, mat = 'satin', shoe = 'heel', col, sole = '#fff', wide = 1 }) {
@@ -11,10 +11,23 @@ function legs(q, S, { y = .84, x = .078, r = .075, skin, mat = 'satin', shoe = '
     else { k.ball(shoe === 'trainer' ? 'cloth' : 'gloss', 0, -y + .055, .045, [.052, .05, .105], col); k.ball('matte', 0, -y + .02, .045, [.057, .022, .112], sole); if (shoe === 'trainer') for (let i = 0; i < 3; i++) k.rod('matte', [[-.022, -y + .095 - i * .008, .045 + i * .025], [.022, -y + .095 - i * .008, .045 + i * .025]], .005, '#ff6fa8'); }
   }, g); }
 }
+/* warm eyes: large soft irises, a lid that rests on them, and a lower lid that smiles */
+function warm(k, { x, y, z, s = 1, c, sh, SK, lash = 1.2, brow, by = .058, tilt = .1 }) {
+  for (const e of [-1, 1]) { const X = e * x, W = .036 * s, H = .032 * s, D = .021, cap = (r, h, down, col, m) => { const g = new T.SphereGeometry(1, 26, 9, 0, TAU, 0, Math.acos(h)); if (!down) g.rotateX(-.3); g.scale(W * r, H * r, D * r); k.add(m, g, X, y, z, col, { rz: down ? Math.PI : e * tilt }); };
+    k.ball('gloss', X, y, z, [W, H, D], '#fff9f0', { rz: e * tilt }); const ix = X - e * .003, iy = y - .0025 * s, m = new T.Color(c), dk = '#' + m.clone().multiplyScalar(.5).getHexString(), lt = '#' + m.clone().lerp(new T.Color('#ffd9a8'), .3).getHexString(); k.ball('gloss', ix, iy, z + .0105, [.0225 * s, .0235 * s, .0118], dk); k.ball('gloss', ix, iy - .001, z + .0122, [.0198 * s, .0207 * s, .0112], c); k.ball('gloss', ix, iy - .008 * s, z + .0148, [.0125 * s, .0095 * s, .009], lt); k.ball('gloss', ix, iy, z + .0165, [.0112 * s, .0125 * s, .0085], '#140c0c'); k.ball('light', ix + .0075 * s, iy + .0085 * s, z + .0232, .0046 * s, '#ffffff', { seg: 8 }); k.ball('light', ix - .0065 * s, iy - .0075 * s, z + .0225, .0024 * s, '#ffffff', { seg: 7 });
+    cap(1.13, .33, 0, sh, 'satin'); cap(1.1, .74, 1, SK, 'matte'); k.ball('matte', X, y + .02 * s, z - .012, [.046 * s, .03 * s, .02], sh, { rz: e * tilt });
+    const L = u => { const t = u * 1.35, a = e * tilt, px = Math.sin(t) * W * 1.08, py = H * 1.13 * (.3 + .28 * Math.cos(t)); return [X + px * Math.cos(a) - py * Math.sin(a), y + py * Math.cos(a) + px * Math.sin(a), z + (Math.cos(t) * .9 - .09) * D * 1.13 + .002]; }; k.rod('matte', [-1, -.5, 0, .5, 1].map(L), .0036 * s, '#1a1010'); const N = Math.round(5 * lash); for (let i = 0; i < N; i++) { const u = .1 + i / (N - 1) * .92, a = L(e * u), q = .6 + u * .6; k.rod('matte', [a, [a[0] + e * .009 * s * q, a[1] + .006 * s, a[2] + .009], [a[0] + e * .017 * s * q, a[1] + .017 * s * q, a[2] + .011]], .0019 * s, '#1a1010'); }
+    if (brow) taper(k, 'matte', [[X - e * .03 * s, y + by * s + .004, z + .008], [X - e * .004, y + by * s + .0095, z + .011], [X + e * .022 * s, y + by * s + .008, z + .004], [X + e * .043 * s, y + by * s - .006, z - .012]], .0058, .0028, brow, 7); }
+}
+/* a mouth that smiles also when it is quiet */
+function smile(q, hd, col, y, z, w) {
+  q.mover(0, y, z, k => { const c = [[-w * 1.18, .0175, -.02], [-w * .6, .0045, -.001], [-w * .18, .0055, .0055], [0, .003, .006], [w * .18, .0055, .0055], [w * .6, .0045, -.001], [w * 1.18, .0175, -.02]], d = [[-w * 1.18, .0175, -.02], [-w * .62, -.0075, -.001], [0, -.0145, .0045], [w * .62, -.0075, -.001], [w * 1.18, .0175, -.02]]; k.rod('gloss', c, .0056, col); k.rod('gloss', d, .0072, col); for (const e of [-1, 1]) k.ball('gloss', e * w * 1.18, .0177, -.02, .0052, col, { seg: 8 }); }, hd);
+  return q.mover(0, y - .004, z - .002, k => { k.ball('matte', 0, 0, 0, [w * .74, .017, .008], '#4a1218'); k.ball('gloss', 0, .0085, .0012, [w * .55, .0055, .0075], '#fffaf2'); }, hd);
+}
 /* the face everybody shares, with their own measures */
-function face(q, S, { SK, blush, w = .11, h = .145, d = .12, y = .143, jaw = .8, chin, ex = .046, ey = .15, ez = .104, es = .94, eye, sh, lash = 1.2, brow, by = .056, tilt = .1, lip, my = .064, mz = .117, mw = .029, nose = 1, lid }, more) {
-  q.mover(0, 0, 0, k => { skull(k, { w, h, d, y, jaw, chin, col: SK, blush }); for (const e of [-1, 1]) k.ball('matte', e * w * 1.0, .13, 0, [.014, .028, .02], SK); taper(k, 'matte', [[0, .15, d * .93], [0, .122, d * 1.06], [0, .107, d * 1.09]], .009 * nose, .0135 * nose, SK, 8); if (eye) eyes(k, { x: ex, y: ey, z: ez, s: es, c: eye, sh, lash, brow, by, tilt, soft: 1 }); more?.(k); }, S.hd);
-  const L = lids(q, S.hd, lid || sh || SK, { x: ex, y: ey, z: ez, s: es }), M = lips(q, S.hd, lip, my, mz, mw); S.more = (dt, t) => { if (eye) blink(S, L, t); mouth(S, M, t); };
+function face(q, S, { SK, blush, w = .11, h = .145, d = .12, y = .143, jaw = .8, chin, ex = .046, ey = .15, ez = .104, es = .94, eye, sh, lash = 1.2, brow, by = .06, tilt = -.03, lip, my = .064, mz = .117, mw = .029, nose = 1, lid }, more) {
+  q.mover(0, 0, 0, k => { skull(k, { w, h, d, y, jaw, chin, col: SK, blush }); for (const e of [-1, 1]) k.ball('matte', e * w * 1.0, .13, 0, [.014, .028, .02], SK); taper(k, 'matte', [[0, .15, d * .93], [0, .122, d * 1.06], [0, .107, d * 1.09]], .009 * nose, .0135 * nose, SK, 8); if (eye) warm(k, { x: ex, y: ey, z: ez, s: es, c: eye, sh, SK, lash, brow, by, tilt }); more?.(k); }, S.hd);
+  const L = lids(q, S.hd, lid || sh || SK, { x: ex, y: ey, z: ez, s: es }), M = smile(q, S.hd, lip, my, mz, mw); S.more = (dt, t) => { if (eye) blink(S, L, t); mouth(S, M, t); };
 }
 const neck = (k, y, SK, r = .042) => k.turn('matte', 0, y - .1, 0, [[r * 1.7, 0], [r, .05], [r * .95, .17]], SK);
 
@@ -28,7 +41,7 @@ function printed(k, mat, [x0, y0, z0], pts, col, paint, { sz = 1, seg = 76, rows
 const tiger = (dark, f = 1) => (a, y) => { const s = y * 88 * f + 2.4 * Math.sin(a * 2 + y * 7) + Math.abs(Math.sin(a * .5)) * 3, n = Math.floor((s + Math.PI / 2) / TAU), w = .12 + .62 * Math.abs(Math.sin(a * 2.5 + n * 1.9)); return [dark, sm(w, w + .3, Math.sin(s))]; };
 
 /* leopard: rings with a warm middle, no two the same. r: how wide the shape is there, so that the spots stay round */
-const leopard = (dark, warm, r = .15, c = .036) => (a, y) => { const u = a * r / c, v = y / c, i0 = Math.floor(v); let best = 9, k = 0, an = 0; for (let j = i0 - 1; j <= i0 + 1; j++) { const o = u + (j & 1) * .5, i = Math.round(o), h = Math.abs(Math.sin(i * 12.99 + j * 78.23) * 43758.5) % 1, dx = o - i - (h - .5) * .35, dy = v - j - .5 + (h * 7 % 1 - .5) * .3, d = Math.hypot(dx * (.85 + h * .3), dy); if (d < best) { best = d; k = h; an = Math.atan2(dy, dx); } } const R = .36 + k * .07, gap = Math.sin(an + k * 40) > .86; return best < R * .5 ? [warm, .9] : gap ? [warm, .25] : [dark, 1 - sm(R, R + .09, best)]; };
+const leopard = (dark, warm, r = .15, c = .043) => (a, y) => { const u = a * r / c, v = y / c, i0 = Math.floor(v); let best = 9, k = 0, an = 0; for (let j = i0 - 1; j <= i0 + 1; j++) { const o = u + (j & 1) * .5, i = Math.round(o), h = Math.abs(Math.sin(i * 12.99 + j * 78.23) * 43758.5) % 1, dx = o - i - (h - .5) * .5, dy = v - j - .5 + (h * 7 % 1 - .5) * .42, d = Math.hypot(dx * (.85 + h * .3), dy); if (d < best) { best = d; k = h; an = Math.atan2(dy, dx); } } const R = .32 + k * .09, gap = Math.sin(an + k * 40) > .86; return best < R * .5 ? [warm, .9] : gap ? [warm, .25] : [dark, 1 - sm(R, R + .09, best)]; };
 /* big diamonds, in two colours, with a bright line between them */
 const diamonds = (gold, n = 7, h = .15) => (a, y) => { const u = a / TAU * n, v = y / h, p = u + v, q = u - v, f = x => Math.abs(x - Math.round(x)), e = Math.min(f(p), f(q)), g = (Math.floor(p) + Math.floor(q)) & 1; return e < .06 ? ['#dfe3ea', .9] : g ? [gold, .8 + .2 * Math.sin(a * 90) * Math.sin(y * 300)] : [gold, 0]; };
 /* soft fat waves round the head, in rows. every end turns up again. s: size, C: colours */
@@ -47,10 +60,10 @@ export const VISIT = {
     q.mover(0, 0, 0, k => {
       const bust = v => { if (v.z > 0) v.z += .05 * Math.exp(-(((Math.abs(v.x) - .064) / .055) ** 2) - ((v.y - .285) / .07) ** 2); }, o = { sz: .79, seg: 104 };
       printed(k, 'cloth', [0, .66, 0], [[.15, 0], [.164, .1], [.158, .2], [.12, .3]], LE, spots, { ...o, rows: 40 }); printed(k, 'cloth', [0, .92, 0], [[.168, -.075], [.158, -.02], [.119, .06], [.126, .16], [.15, .27], [.15, .33], [.09, .38], [.045, .392]], LE, (a, y, x, z) => { const v = (y - .19) * .36 - Math.abs(x); return z > 0 && v > -.008 ? [BK, sm(-.008, .004, v)] : spots(a, y); }, { ...o, rows: 68, shape: bust });
-      for (const e of [-1, 1]) taper(k, 'cloth', [[e * .066, 1.318, .055], [e * .08, 1.24, .126], [e * .022, 1.11, .118]], .021, .01, '#c78f49', 7); for (let i = 0; i < 3; i++) k.ball('gloss', .002, 1.075 - i * .06, .108 - i * .002, .0135, BK); for (const e of [-1, 1]) k.box('cloth', e * .085, .965, .1, .062, .02, .012, DK, { ry: e * .5, r: .006 });
+      for (const e of [-1, 1]) taper(k, 'cloth', [[e * .066, 1.318, .055], [e * .08, 1.24, .126], [e * .022, 1.11, .118]], .015, .008, BK, 7); for (let i = 0; i < 3; i++) k.ball('gloss', .002, 1.075 - i * .06, .108 - i * .002, .0135, BK); for (const e of [-1, 1]) k.box('cloth', e * .085, .965, .1, .062, .02, .012, DK, { ry: e * .5, r: .006 });
       k.turn('cloth', 0, 1.29, 0, [[.085, 0], [.05, .045], [.045, .13], [.048, .135]], BK);
     }, S.up);
-    face(q, S, { SK, blush: '#ef8f8a', w: .107, jaw: .76, eye: '#4a2c1c', sh: '#8a5a6a', lash: 1.5, brow: '#2a1815', by: .058, tilt: .16, lip: '#c4122e', mw: .033, my: .062 }, k => {
+    face(q, S, { SK, blush: '#ef8f8a', w: .107, jaw: .76, eye: '#4a2c1c', sh: '#a8766e', lash: 1.5, brow: '#2a1815', by: .062, tilt: .03, lip: '#c4122e', mw: .038, my: .062 }, k => {
       k.ball('satin', 0, .2, -.045, [.16, .16, .14], HR); k.ball('satin', 0, .315, -.04, [.135, .09, .12], HR); const C = [HR, HR, H2, HR, H3];
       // long loose curls: each one goes in and out on its way down
       for (let i = 0; i < 44; i++) { const e = i % 2 ? 1 : -1, u = (i >> 1) / 21, a = .92 + u * 2.2, x = e * Math.sin(a), z = Math.cos(a), m = [1, .9, 1.06, .95][i % 4], ph = i * 1.9, P = [[x * .05, .4 - (1 - m) * .12, z * .05 - .02], [x * .16 * m, .37 * m, z * .135 * m - .03]]; for (let j = 0; j < 8; j++) { const v = j / 7, R = (.205 + .055 * Math.sin(v * Math.PI * .75)) * m + .02 * Math.sin(j * 2.1 + ph), t = a + .13 * Math.cos(j * 2.1 + ph) * e; P.push([e * Math.sin(t) * R, .285 - v * .42, Math.cos(t) * R * .82 - .035]); } taper(k, 'satin', P, .042, .013, C[i % 5], 7); }
@@ -61,7 +74,7 @@ export const VISIT = {
       const B = Array.from({ length: 13 }, (_, i) => { const a = (i / 12 - .5) * 3.0; return [Math.sin(a) * .2, .235 + Math.cos(a) * .2, -.012 - Math.abs(Math.sin(a)) * .02]; }); for (const z of [-.018, 0, .018]) k.rod('satin', B.map(([x, y, w]) => [x, y, w + z]), .013, LE); for (let i = 0; i < 40; i++) { const a = (i / 39 - .5) * 2.8, z = [-.022, .002, .024][i % 3]; k.ball('cloth', Math.sin(a) * .2125, .235 + Math.cos(a) * .2125, -.012 - Math.abs(Math.sin(a)) * .02 + z, [.0085, .0085, .007], DK, { seg: 6 }); }
       for (const e of [-1, 1]) k.add('brass', new T.TorusGeometry(.024, .0055, 8, 22), e * .118, .062, .03, '#f4cf6a', { ry: Math.PI / 2 - e * .4 });
     });
-    for (const n of ['R', 'L']) { limb(q, S.arms[n], { len: .26, fore: .22, r: .046, r2: .035, skin: SK, sleeve: LE, cuff: LE, nails: '#d3122e' }); for (const [g, l, r, r2] of [[S.arms[n].u, .26, .0475, .038], [S.arms[n].f, .205, .0375, .031]]) q.mover(0, 0, 0, k => printed(k, 'cloth', [0, -l, 0], [[r2, 0], [r * .97, l * .55], [r, l]], LE, leopard(DK, WM, .042, .034), { seg: 26, rows: 30 }), g); }
+    for (const n of ['R', 'L']) { limb(q, S.arms[n], { len: .26, fore: .22, r: .046, r2: .035, skin: SK, sleeve: LE, cuff: LE, nails: '#d3122e' }); for (const [g, l, r, r2, up] of [[S.arms[n].u, .26, .0475, .038, 1], [S.arms[n].f, .205, .0375, .031]]) q.mover(0, 0, 0, k => printed(k, 'cloth', [0, -l, 0], [[r2, 0], [r * .97, l * .55], [r * 1.02, l], ...(up ? [[r * .86, l + r * .75], [r * .1, l + r * 1.2]] : [])], LE, leopard(DK, WM, .042, .04), { seg: 26, rows: 30 }), g); }
     // the telephone: large, with an antenna. she takes it out when she needs it
     const tel = q.mover(0, -.29, .02, k => { k.box('gloss', 0, -.1, .03, .055, .23, .045, '#efe6d2', { r: .014, rx: .1 }); k.ball('gloss', 0, .1, .055, [.026, .028, .02], '#ded3ba'); k.ball('gloss', 0, -.07, .055, [.026, .028, .02], '#ded3ba'); k.rod('steel', [[.018, .12, .03], [.024, .34, .02]], .005, '#8d8f98'); k.ball('steel', .024, .345, .02, .008, '#8d8f98'); }, S.arms.R.f); tel.visible = false; { const more = S.more; S.more = (dt, t) => { more(dt, t); tel.visible = S.now === 'phone'; }; }
     S.far = 2.1; S.rest = { R: [.1, .85, -.1, -1.75], L: [-.1, .4, -1.5, -.5] }; return S;
@@ -75,16 +88,16 @@ export const VISIT = {
       const bust = v => { if (v.z > 0) v.z += .062 * Math.exp(-(((Math.abs(v.x) - .092) / .085) ** 2) - ((v.y - .53) / .1) ** 2); };
       printed(k, 'cloth', [0, .47, 0], [[.2, 0], [.232, .12], [.25, .27], [.25, .36]], TG, stripes, { sz: .84, rows: 36 });
       printed(k, 'cloth', [0, .5, 0], [[.262, .22], [.286, .235], [.268, .33], [.232, .43], [.25, .53], [.24, .63], [.175, .705], [.06, .735], [.02, .738]], TG, (a, y, x, z) => { const o = (y - .5) * .42 - Math.abs(x); return z > 0 && y > .47 && o > -.012 ? [y > .665 ? SK : '#cfa24c', sm(-.012, .004, o)] : stripes(a, y); }, { sz: .84, shape: bust, rows: 90 });
-      for (const y of [.86, .93]) k.ball('gloss', 0, y, .232, .017, DK); for (const e of [-1, 1]) k.ball('cloth', e * .2, 1.2, 0, [.075, .05, .08], TG);
+      for (const y of [.86, .93]) k.ball('gloss', 0, y, .232, .017, DK); 
       k.turn('cloth', 0, 1.19, 0, [[.105, 0], [.052, .05], [.05, .15]], SK); k.ball('matte', 0, 1.19, .03, [.13, .05, .09], SK); pearls(k, 15, .125, 1.24, .02, .014, GD, 'brass', .06);
     }, S.up);
-    face(q, S, { SK, blush: '#f0857a', w: .128, h: .148, d: .126, y: .148, jaw: 1.02, eye: '#4d3a2c', sh: '#9a7fc4', lash: 1.4, brow: '#9a6a3a', ex: .05, ey: .158, ez: .108, lip: '#d4234f', my: .066, mz: .121, mw: .034, nose: 1.15 }, k => {
+    face(q, S, { SK, blush: '#f0857a', w: .128, h: .148, d: .126, y: .148, jaw: 1.02, eye: '#4d3a2c', sh: '#b9a2d8', lash: 1.4, brow: '#9a6a3a', ex: .05, ey: .158, ez: .108, lip: '#d4234f', my: .066, mz: .121, mw: .041, nose: 1.15 }, k => {
       k.ball('matte', 0, .01, .035, [.07, .045, .062], SK); waves(k, [H1, H3, H1, '#efd591', H3, '#e6c57c']);
       taper(k, 'satin', [[-.01, .37, .11], [.05, .335, .15], [.082, .275, .142], [.066, .25, .13], [.052, .27, .142]], .024, .009, H3, 8);
       for (const e of [-1, 1]) { k.ball('brass', e * .136, .085, .02, [.024, .024, .018], GD); k.ball('gloss', e * .138, .042, .022, [.022, .03, .018], DK); k.ball('brass', e * .138, .008, .022, .011, GD); }
     });
     for (const n of ['R', 'L']) { limb(q, S.arms[n], { len: .235, fore: .2, r: .068, r2: .046, skin: SK, sleeve: TG, cuff: TG, nails: RD, ring: k => { for (const y of [-.182, -.196]) k.add('brass', new T.TorusGeometry(.038, .007, 8, 20), 0, y, 0, GD, { rx: Math.PI / 2 }); k.ball('gloss', -.008, -.262, .024, .012, n === 'R' ? '#6a3fc0' : '#1f9f7a'); k.ball('brass', .012, -.264, .022, .01, GD); } });
-      for (const [g, l, r, r2] of [[S.arms[n].u, .235, .0705, .05], [S.arms[n].f, .19, .05, .044]]) q.mover(0, 0, 0, k => printed(k, 'cloth', [0, -l, 0], [[r2, 0], [r * .97, l * .55], [r, l]], TG, tiger(DK, 1.05), { seg: 28, rows: 24 }), g); }
+      for (const [g, l, r, r2, up] of [[S.arms[n].u, .235, .0705, .05, 1], [S.arms[n].f, .19, .05, .044]]) q.mover(0, 0, 0, k => printed(k, 'cloth', [0, -l, 0], [[r2, 0], [r * .97, l * .55], [r * 1.02, l], ...(up ? [[r * .86, l + r * .75], [r * .1, l + r * 1.2]] : [])], TG, tiger(DK, 1.05), { seg: 28, rows: 24 }), g); }
     // the leopard handbag, always on the left arm, and a slice of cake in the right hand
     const bag = q.mover(.03, -.16, 0, k => { const w = .25, h = .18; k.box('cloth', .02, -.34, 0, w, h, .1, '#dda24e', { r: .03 }); for (let i = 0; i < 60; i++) { const f = i % 2 ? 1 : -1, x = .02 + ((i * .57) % 1 - .5) * w * .88, y = -.34 + h * (.08 + ((i * .755 + .13) % 1) * .84), o = .0095 + (i % 3) * .002; k.ball('cloth', x, y, f * .05, [o * 1.25, o, .0035], '#2a1610', { seg: 7 }); if (i % 3 === 0) k.ball('cloth', x, y, f * .0515, [o * .55, o * .45, .0035], '#9a5a24', { seg: 6 }); } k.rod('gloss', [[-.07, -.17, 0], [-.05, -.03, 0], [.02, .025, 0], [.09, -.03, 0], [.11, -.17, 0]], .009, DK); k.box('brass', .02, -.2, .048, .045, .024, .012, GD, { r: .004 }); }, S.arms.L.f);
     { const more = S.more, L = S.arms.L; S.more = (dt, t) => { more(dt, t); bag.rotation.x = -(L.u.rotation.x + L.f.rotation.x); }; }
@@ -103,12 +116,12 @@ export const VISIT = {
       // beads: long rows, all colours, and one row of pearls
       for (const [n, R, d, col] of [[34, .1, .3, ['#1f5fd0', '#d8203a', '#1f9f6a', '#f0b429']], [24, .085, .19, ['#fff6ee']]]) for (let i = 0; i < n; i++) { const a = (i / (n - 1) - .5) * 2.7, c = Math.cos(a * 1.16); k.ball('gloss', Math.sin(a) * R, 1.045 - Math.max(0, c) ** 1.2 * d, .075 + Math.max(0, c) * .085, .0105, col[i % col.length], { seg: 7 }); }
     }, S.up);
-    face(q, S, { SK, blush: '#ef8a86', w: .11, jaw: .84, eye: '#4a5a80', sh: '#b9a0dc', lash: .8, brow: '#a8a4b0', es: .98, ey: .148, by: .062, lip: '#c81430', mw: .032, my: .058, nose: 1.25 }, k => {
+    face(q, S, { SK, blush: '#ef8a86', w: .11, jaw: .84, eye: '#4a5a80', sh: '#c9b2dc', lash: .8, brow: '#a8a4b0', es: .98, ey: .148, by: .062, lip: '#c81430', mw: .037, my: .058, nose: 1.25 }, k => {
       // the glasses: dark frames, a warm tint, and one can still see her eyes
       for (const e of [-1, 1]) { k.add('gloss', new T.TorusGeometry(.053, .0095, 9, 34), e * .057, .15, .13, '#3a1c22', { ry: e * .2 }); k.rod('gloss', [[e * .108, .158, .115], [e * .122, .158, .06], [e * .118, .14, 0]], .0065, '#3a1c22'); k.ball('gloss', e * .122, .07, .02, [.03, .03, .018], '#d6336f'); k.ball('brass', e * .124, .07, .036, .01, GD); } k.rod('gloss', [[-.012, .158, .139], [0, .163, .142], [.012, .158, .139]], .007, '#3a1c22');
       waves(k, C, { s: .93, y: .225, r: .047 });
     });
-    for (const n of ['R', 'L']) { limb(q, S.arms[n], { len: .21, fore: .18, r: .062, r2: .046, skin: SK, sleeve: BK, cuff: BK, nails: RD, ring: k => { k.ball('gloss', 0, -.243, .024, .011, '#1f5fd0'); k.ball('brass', .014, -.244, .022, .009, GD); } }); for (const [g, l, r, r2] of [[S.arms[n].u, .21, .068, .052], [S.arms[n].f, .15, .053, .05]]) q.mover(0, 0, 0, k => printed(k, 'satin', [0, -l, 0], [[r2, 0], [r * .99, l * .5], [r, l]], BK, diamonds(GD, 4, .11), { seg: 32, rows: 26 }), g); }
+    for (const n of ['R', 'L']) { limb(q, S.arms[n], { len: .21, fore: .18, r: .062, r2: .046, skin: SK, sleeve: BK, cuff: BK, nails: RD, ring: k => { k.ball('gloss', 0, -.243, .024, .011, '#1f5fd0'); k.ball('brass', .014, -.244, .022, .009, GD); } }); for (const [g, l, r, r2, up] of [[S.arms[n].u, .21, .068, .052, 1], [S.arms[n].f, .15, .053, .05]]) q.mover(0, 0, 0, k => printed(k, 'satin', [0, -l, 0], [[r2, 0], [r * .99, l * .5], [r * 1.02, l], ...(up ? [[r * .86, l + r * .75], [r * .1, l + r * 1.2]] : [])], BK, diamonds(GD, 4, .11), { seg: 32, rows: 26 }), g); }
     const bag = q.mover(0, -.15, 0, k => { k.box('brass', .01, -.24, 0, .16, .1, .06, '#e8bf5a', { r: .028 }); k.ball('gloss', .01, -.14, .02, .013, RD); k.rod('brass', [[-.06, -.15, 0], [-.045, -.02, 0], [.01, .03, 0], [.065, -.02, 0], [.08, -.15, 0]], .005, GD); }, S.arms.L.f); { const more = S.more, L = S.arms.L; S.more = (dt, t) => { more(dt, t); bag.rotation.x = -(L.u.rotation.x + L.f.rotation.x); }; }
     S.far = 1.9; S.rest = { R: [-.6, .02, -1.35], L: [-.6, .02, -1.35] }; return S;
   },
