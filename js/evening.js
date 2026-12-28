@@ -1,0 +1,42 @@
+// A special evening: the opening, the programme, and the parts. It works when he comes at six and also when he comes at eleven: the parts that are open wait for him.
+import { $, el, esc, store, calm, buzz, chime, athens, toast } from './core.js';
+import { evening, fill, trying, EVENINGS } from './guests.js';
+import { tune } from './enter.js';
+
+let hooks = null, busy = false;
+const parts = async id => (await import('./nanny.js')).PARTS, seen = id => store.get('eve-' + id, []), mark = (id, p) => { if (trying()) return; const l = seen(id); if (!l.includes(p)) store.set('eve-' + id, [...l, p]); };
+const open = (e, p) => trying() || Date.now() >= Date.parse(e.to) || athens().hm >= p.at;
+
+/* ---------- the opening of the ladies: a door, too many suitcases, and hair ---------- */
+const CASE = (x, y, w, h, c, d, i, sp = '') => `<g class="cs" style="--i:${i}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="9" fill="${sp || c}"/><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="9" fill="none" stroke="${d}" stroke-width="5"/><path d="M${x + w * .38} ${y}v-9h${w * .24}v9M${x + w * .22} ${y}v${h}M${x + w * .78} ${y}v${h}" fill="none" stroke="${d}" stroke-width="5"/></g>`;
+const LADY = `<g class="lady"><path d="M196 214c-52-6-62-54-46-92 14-34 44-48 78-46 36 2 62 22 70 58 8 34-2 74-44 80 26 10 48 2 60-8-6 26-34 34-62 30-22 10-44 10-62 0-28 6-54-4-60-28 14 10 40 16 66 6z" fill="#3b221d"/><path d="M190 132c0-30 16-44 35-44s36 14 36 44c0 34-14 56-36 56s-35-22-35-56z" fill="#f3cdb2"/><path d="M184 130c2-34 22-52 46-50 24 0 40 18 40 48-14-4-26-14-32-28-10 16-30 26-54 30z" fill="#4b2f28"/><path d="M203 128q8-7 16 0M233 128q8-7 16 0" stroke="#22171a" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M196 117q10-7 20-2M236 115q10-5 20 2" stroke="#22171a" stroke-width="3.500" fill="none" stroke-linecap="round"/><path d="M211 160q7-6 14-2 8-4 15 2-14 16-29 0z" fill="#d3122e"/><circle cx="184" cy="158" r="8" fill="none" stroke="#f4cf6a" stroke-width="4"/><circle cx="268" cy="158" r="8" fill="none" stroke="#f4cf6a" stroke-width="4"/><path d="M150 330c0-70 20-104 50-116h50c30 12 52 46 52 116z" fill="#d8203a"/><path d="M207 206h37l-6 42h-26z" fill="#1a1518"/></g>`;
+function curtain(e) {
+  return new Promise(done => {
+    const n = el(`<div id="opening" class="nn" role="dialog" aria-label="${esc(e.title)}"><svg viewBox="0 0 450 430" aria-hidden="true"><defs><pattern id="leo" width="34" height="30" patternUnits="userSpaceOnUse"><rect width="34" height="30" fill="#dfa94e"/><path d="M6 6q6-5 9 1t-5 6q-6 0-4-7zM22 16q7-4 9 2t-6 6-3-8zM8 22q4-3 6 1t-4 4z" fill="#5a3014"/></pattern></defs><circle class="sun" cx="225" cy="190" r="170" fill="#ffd9e6"/>${LADY}${CASE(60, 318, 150, 92, '', '#5a3014', 0, 'url(#leo)')}${CASE(222, 330, 168, 80, '#2f8f96', '#17474d', 1)}${CASE(84, 248, 112, 62, '#ff8fc0', '#a8336f', 2)}${CASE(244, 262, 128, 60, '', '#5a3014', 3, 'url(#leo)')}${CASE(20, 352, 40, 58, '#7a3fb0', '#3f1d63', 4)}${CASE(392, 340, 44, 70, '#e9c23f', '#8a6a14', 5)}</svg><div class="nt"><span>Tonight in WondeRioLand</span><h1>${esc(fill(e.title))}</h1><p>From six until midnight</p></div><button class="btn" type="button">Let them in</button></div>`);
+    let out = false; const go = () => { if (out) return; out = true; n.classList.add('bye'); setTimeout(() => { n.remove(); done(); }, calm ? 0 : 700); }; $('.btn', n).onclick = () => { buzz([12, 40, 12]); go(); }; document.body.append(n); requestAnimationFrame(() => n.classList.add('on')); $('.btn', n).focus({ preventScroll: true });
+    // a small tune of our own, brass and a little cheeky
+    try { const G = [392, 0, 466, 494, 0, 587, 494, 392, 440, 0, 466, 494, 659, 0, 587]; if (navigator.userActivation?.hasBeenActive) { tune(G, .15, 'triangle', .12); tune([196, 0, 0, 147, 0, 0, 196, 0, 0, 220, 0, 0, 147, 0, 196], .15, 'sawtooth', .035); } } catch {}
+  });
+}
+
+/* ---------- the programme ---------- */
+async function programme(e) {
+  $('.pop')?.remove(); const L = await parts(e.id), S = seen(e.id), n = L.find(p => open(e, p) && !S.includes(p.id)) || null, p = el(`<div class="pop fnd eve" role="dialog" aria-label="${esc(e.title)}"><button class="ic" type="button" data-x aria-label="Close">✕</button><span class="note">${Date.now() < Date.parse(e.to) || trying() ? 'Tonight, until midnight' : 'That evening'}</span><h3>${esc(fill(e.title))}</h3><ol>${L.map(q => `<li><button type="button" data-p="${q.id}" ${open(e, q) ? '' : 'disabled'} class="${S.includes(q.id) ? 'sn' : ''} ${q === n ? 'nx' : ''}"><time>${q.at}</time><b>${esc(fill(q.title))}</b><span>${open(e, q) ? esc(fill(q.what)) : `Opens at ${q.at}`}</span></button></li>`).join('')}</ol></div>`);
+  p.onclick = ev => { if (ev.target.closest('[data-x]')) return p.remove(); const b = ev.target.closest('[data-p]'); if (b) { p.remove(); run(e, L, L.findIndex(q => q.id === b.dataset.p)); } }; document.body.append(p);
+}
+async function run(e, L, i) {
+  if (busy) return; busy = true; const W = await hooks.walkers(), { perform } = await import('./stage.js'); hooks.clear();
+  try { const ok = await perform(L[i], { city: hooks.city(), walkers: W, hide: v => document.body.classList.toggle('playing', v) }); if (ok) mark(e.id, L[i].id); busy = false; hooks.home(); if (ok) { const n = L[i + 1]; if (n && open(e, n)) programme(e); else if (n) toast(`The next part opens at ${n.at}`); } } finally { busy = false; }
+}
+export const again = async id => { const e = EVENINGS.find(q => q.id === id); programme(e); };
+
+/* ---------- the small sign on the first screen ---------- */
+export function createEvening(h) {
+  hooks = h; let cur = null, sign = null;
+  const look = async first => {
+    const e = evening(); if (e?.id === 'rhs') return; if (e?.id === cur && !first) return; cur = e?.id || null; sign?.remove(); sign = null; if (!e) return;
+    sign = el(`<button id="tonight" class="${e.id}" type="button"><i></i><span><small>Tonight</small>${esc(fill(e.title))}</span></button>`); sign.onclick = () => { buzz(10); programme(e); }; document.body.append(sign);
+    const k = `open-${e.id}`; if (trying() || !store.get(k, false)) { if (!trying()) store.set(k, true); hooks.clear(); await curtain(e); chime(); programme(e); }
+  };
+  addEventListener('evening', () => { cur = null; look(true); }); setInterval(() => { if (!document.hidden && !busy) look(); }, 20000); look(true); return { look };
+}

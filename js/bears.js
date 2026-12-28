@@ -132,14 +132,15 @@ export function createBears({ roomy, open, mk, mat, scene, deck, along, way: W, 
   }
   function family(a) { const n = Math.floor(a / DAY), t = a - n * DAY; if (calm || t < 11 || t > MEET - 5 || (own?.scene || TOGETHER[n % TOGETHER.length]) !== 'family') return null; const M = MP(n), [f, side] = south(at(M, 0)), r = at(M, MO(M)), p = at(M + 2.3, MO(M)), k = sm(11, 12.4, t) * sm(11, 12.4, MEET - 5 + 11 - t + 0); return { rio: { p: [r.x, r.y, r.z], ry: f }, paris: { p: [p.x, p.y, p.z], ry: f + side * .9 }, k }; }
 
+  let stage = null;                              // when there is a scene, somebody else says where they stand
   function step(dt, tt, cats) {
     if (own && Date.now() / 1000 > own.until) own = null; const a = clock();
     for (const id in B) {
-      const c = B[id], o = where(id, a); let fade = 1; if (own) fade = sm(0, .7, Date.now() / 1000 - own.from) * sm(0, .7, own.until - Date.now() / 1000); else if (last) fade = sm(0, .7, Date.now() / 1000 - last);
+      const c = B[id], st = stage?.[id], o = st ? { act: 'stage', ...st, y: deck(st.x, st.z) + .02 } : where(id, a); let fade = 1; if (st) { fade = st.k ?? 1; delete seen[id]; if (stage.snap) c.at = null; } else if (own) fade = sm(0, .7, Date.now() / 1000 - own.from) * sm(0, .7, own.until - Date.now() / 1000); else if (last) fade = sm(0, .7, Date.now() / 1000 - last);
       const hit = seen[id], e = hit ? performance.now() / 1000 - hit.t : 9, free = hit && e < 5.5; if (hit && !free) delete seen[id];
-      let pose = o.pose, thing = o.thing || '', yaw = o.turn || 0, nod = 0, amp = o.amp || 0, ry = o.ry;
+      let pose = o.pose, thing = o.thing || '', yaw = o.turn || o.yaw || 0, nod = 0, amp = o.amp || 0, ry = o.ry;
       // somebody near: he turns his head to him. Rio in the sky: he looks up
-      if (!free && !['hug', 'read', 'paint', 'photo', 'nap'].includes(pose)) { let best = null, bd = 9; for (const q of [cats.rio, cats.paris]) { const d = Math.hypot(q.g.position.x - o.x, q.g.position.z - o.z), far = q.r > 1.5 ? 60 : 5; if (d < far && d / far < bd) { bd = d / far; best = q; } } if (best) { const p = best.g.position, d = Math.hypot(p.x - o.x, p.z - o.z), y = Math.atan2(p.x - o.x, p.z - o.z) - c.ry; if (Math.cos(y) > -.2) { yaw = clamp(Math.atan2(Math.sin(y), Math.cos(y)), -1, 1); nod = clamp(-Math.atan2(p.y + best.r * 1.5 - o.y - 2, d), -.7, .35); if (best === cats.paris && amp && d < 4.5) { pose = 'wave'; } } } }
+      if (!st && !free && !['hug', 'read', 'paint', 'photo', 'nap'].includes(pose)) { let best = null, bd = 9; for (const q of [cats.rio, cats.paris]) { const d = Math.hypot(q.g.position.x - o.x, q.g.position.z - o.z), far = q.r > 1.5 ? 60 : 5; if (d < far && d / far < bd) { bd = d / far; best = q; } } if (best) { const p = best.g.position, d = Math.hypot(p.x - o.x, p.z - o.z), y = Math.atan2(p.x - o.x, p.z - o.z) - c.ry; if (Math.cos(y) > -.2) { yaw = clamp(Math.atan2(Math.sin(y), Math.cos(y)), -1, 1); nod = clamp(-Math.atan2(p.y + best.r * 1.5 - o.y - 2, d), -.7, .35); if (best === cats.paris && amp && d < 4.5) { pose = 'wave'; } } } }
       if (free) { pose = hit.do; thing = ''; if (!own) { amp = 0; ry = hit.ry; } }
       c.face = o.face; c.mid = o.mid; c.yaw = lerp(c.yaw || 0, yaw, 1 - Math.exp(-dt * 4)); c.nod = lerp(c.nod || 0, nod, 1 - Math.exp(-dt * 4)); c.pose(pose, dt, { amp, sp: 6.4, tt, yaw: c.yaw, nod: c.nod, thing, roll: free ? 0 : o.roll || 0 });
       if (free && !own) { const w = 1 - sm(4, 5.5, e); o.x = lerp(o.x, hit.x, w); o.z = lerp(o.z, hit.z, w); o.y = deck(o.x, o.z) + .02; }
@@ -150,7 +151,7 @@ export function createBears({ roomy, open, mk, mat, scene, deck, along, way: W, 
     for (const h of hearts) { if (h.t > 2.6) { h.m.visible = false; continue; } h.t += dt; const t = h.t; h.m.visible = t > 0; const p = h.c.g.position; h.m.position.set(p.x + h.o[0] + Math.sin(t * 3 + h.o[0] * 5) * .12, p.y + 2 + t * 1.05, p.z + h.o[1]); h.m.scale.setScalar(.34 * sm(0, .3, t) * (1 - sm(1.7, 2.6, t))); h.m.rotation.y = Math.sin(t * 2) * .5 + h.c.ry; }
   }
   return {
-    ...B, step, love, alone: [...new Set([...HIS.bubu, ...HIS.dudu])].filter(x => !TOGETHER.includes(x)), doing: id => act[id] || 'walk', family: () => family(clock()),
+    ...B, step, love, stage: v => { if (!v && stage) { last = Date.now() / 1000; for (const id in B) { B[id].at = null; B[id].ry = null; } } stage = v; }, staged: () => !!stage, alone: [...new Set([...HIS.bubu, ...HIS.dudu])].filter(x => !TOGETHER.includes(x)), doing: id => act[id] || 'walk', family: () => family(clock()),
     /* he answers: a hug, a wave, a dance, hearts */
     tap(id, what, ry) { const c = B[id]; seen[id] = { t: performance.now() / 1000, do: what, x: c.g.position.x, z: c.g.position.z, ry: ry ?? c.ry }; if (what === 'open') love(c); },
     /* bring them together now, only on this phone */

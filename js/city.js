@@ -313,8 +313,10 @@ export function createCity(canvas, { onTap, onLabels, onDoors, onTravel, calm = 
     comet(dir = 1) { return new Promise(r => { comet.dir = dir; comet.t = 0; comet.done = r; }); },
     sleep(v) { sleepG = v ? 1 : 0; pets.sleep(v); },
     beacon(i) { const b = i == null ? [0, -200, 0] : beaconSpots[i % beaconSpots.length]; beacon.position.set(b[0], b[1] - 4, b[2]); hBea.position.set(b[0], b[1] + 16, b[2]); hBea.updateMatrixWorld(); },
-    night: () => U.uNight.value, who, ctx: { mk, mat, scene, deck, along, WAY, noMirror, clear, roomy, pets, doors, cam, calm, spots: SPOTS, U }, pets, clear, /* a finger that starts on a name can still travel; a short touch opens the name */ grab(e, w) { down(e); word = w; },
+    night: () => U.uNight.value, who, ctx: { mk, mat, scene, deck, along, WAY, noMirror, clear, roomy, free, pets, doors, cam, calm, spots: SPOTS, U }, pets, clear, /* a finger that starts on a name can still travel; a short touch opens the name */ grab(e, w) { down(e); word = w; },
     follow(id) { where = null; idle = 0; fol = id; const c = who(id), big = c.r > 4, near = c.r < .8, v = near && bestView(c, c.mid ? c.face + .25 : c.g.rotation.y + .4, 11 * Math.min(fit, 1.55)); place({ x: c.g.position.x, y: c.g.position.y + (c.tall ? c.tall * .55 : c.r * 1.8), z: c.g.position.z, az: big ? S.az : near ? v[0] : c.g.rotation.y + .7, pol: big ? 1.3 : near ? v[1] : 1.2, d: big ? 150 : near ? 11 : 24 + c.r * 11 }); }, following: () => fol,
+    /* the camera of a scene */
+    shot(o) { fol = null; where = null; roam = true; idle = 0; place({ pol: 1.36, ...o }); }, sparkle(x, y, z) { bst.p = [x, y, z]; if (!calm) { bst.t = 0; burst.visible = true; } },
     rioHome(v) { if (v && fol === 'rio') { fol = null; roam = true; } pets.home(v, G.x, G.z); },
     rio: () => ({ act: pets.doing(), play: pets.play, tap: pets.tap }), paris: () => pets.walks(),
     bear: id => ({ act: pets.bears.doing(id), tap: what => pets.bears.tap(id, what, G.az), call: pets.bears.call, love: () => pets.bears.love(pets[id]) }),

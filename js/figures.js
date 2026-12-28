@@ -2,11 +2,11 @@
 // They look at the one who looks at them, blink, breathe, and move their arms.
 import * as T from 'three';
 
-const TAU = Math.PI * 2, V = (x, y, z) => new T.Vector3(x, y, z), lerp = (a, b, t) => a + (b - a) * t;
+export const TAU = Math.PI * 2, V = (x, y, z) => new T.Vector3(x, y, z), lerp = (a, b, t) => a + (b - a) * t;
 /* a tube that gets thinner: tentacles, locks of hair, feathers */
-function taper(k, mat, pts, r0, r1, col, sg = 9) { const c = new T.CatmullRomCurve3(pts.map(p => V(...p))), n = Math.max(6, pts.length * 5), g = new T.TubeGeometry(c, n, 1, sg), P = g.attributes.position, m = V(0, 0, 0), v = V(0, 0, 0); for (let i = 0; i <= n; i++) { c.getPointAt(i / n, m); const r = lerp(r0, r1, (i / n) ** 1.2); for (let j = 0; j <= sg; j++) { const q = i * (sg + 1) + j; v.fromBufferAttribute(P, q).sub(m).multiplyScalar(r).add(m); P.setXYZ(q, v.x, v.y, v.z); } } k.add(mat, g, 0, 0, 0, col); k.ball(mat, ...pts[pts.length - 1], r1, col, { seg: 7 }); k.ball(mat, ...pts[0], r0, col, { seg: 9 }); }
+export function taper(k, mat, pts, r0, r1, col, sg = 9) { const c = new T.CatmullRomCurve3(pts.map(p => V(...p))), n = Math.max(6, pts.length * 5), g = new T.TubeGeometry(c, n, 1, sg), P = g.attributes.position, m = V(0, 0, 0), v = V(0, 0, 0); for (let i = 0; i <= n; i++) { c.getPointAt(i / n, m); const r = lerp(r0, r1, (i / n) ** 1.2); for (let j = 0; j <= sg; j++) { const q = i * (sg + 1) + j; v.fromBufferAttribute(P, q).sub(m).multiplyScalar(r).add(m); P.setXYZ(q, v.x, v.y, v.z); } } k.add(mat, g, 0, 0, 0, col); k.ball(mat, ...pts[pts.length - 1], r1, col, { seg: 7 }); k.ball(mat, ...pts[0], r0, col, { seg: 9 }); }
 /* one curl that winds down */
-const curl = (k, x, y, z, len, r, w, col, ph = 0, out = 0) => { const n = 13, a = Math.atan2(x, z), p = Array.from({ length: n }, (_, i) => { const u = i / (n - 1), t = u * TAU * (len / .19) + ph, q = r * (.35 + .65 * Math.min(1, u * 2.4)); return [x + Math.cos(t) * q + Math.sin(a) * out * u, y - len * u, z + Math.sin(t) * q + Math.cos(a) * out * u]; }); taper(k, 'satin', p, w, w * .45, col, 7); };
+export const curl = (k, x, y, z, len, r, w, col, ph = 0, out = 0) => { const n = 13, a = Math.atan2(x, z), p = Array.from({ length: n }, (_, i) => { const u = i / (n - 1), t = u * TAU * (len / .19) + ph, q = r * (.35 + .65 * Math.min(1, u * 2.4)); return [x + Math.cos(t) * q + Math.sin(a) * out * u, y - len * u, z + Math.sin(t) * q + Math.cos(a) * out * u]; }); taper(k, 'satin', p, w, w * .45, col, 7); };
 
 /* a head in one piece: forehead, cheeks, jaw and chin, with a little colour in the cheeks. y is the middle, jaw how wide it is below */
 const bell_ = (x, r) => Math.exp(-x * x / (r * r));
@@ -17,14 +17,15 @@ export function skull(k, { w = .112, h = .145, d = .12, y = .143, jaw = .8, chin
 }
 
 /* poses: [arm up/forward, arm out, elbow] for right and left; lean of the body, tilt of the head */
-const POSE = {
+export const POSE = {
   rest: { R: [.04, .16, -.35], L: [.04, .16, -.35] }, wave: { R: [-.35, 2.35, -.5], L: [.04, .2, -.4], w: 1 }, laugh: { R: [-.5, .4, -1.7], L: [-.5, .4, -1.7], n: -.22, sh: 1 }, work: { R: [-.9, .2, -.9], L: [-.9, .2, -.9], b: .14, st: 1 }, give: { R: [-1.15, .1, -.5], L: [-1.15, .1, -.5], n: .08 }, kiss: { R: [-1.15, -.05, -1.75], L: [.04, .2, -.4], n: .1 },
   take: { R: [-1.3, .35, -.35], L: [-1.0, .5, -.7], n: .06, st: .4 }, sing: { R: [-.95, .05, -1.95], L: [-.35, 1.75, -.35], n: -.2 }, bow: { R: [-.4, -.1, -1.4], L: [.1, .6, -.2], b: .3, n: .15 },
+  drama: { R: [-.5, .15, -2.3], L: [-.15, 1.35, -.5], n: -.18, rz: -.07 }, hips: { R: [.1, .85, -.1, -1.75], L: [.1, .85, -.1, -1.75], rz: .04 }, eat: { R: [-.95, -.02, -1.75], L: [-.55, .1, -1.35], n: .05, st: .15 }, scold: { R: [-1.05, .3, -1.35], L: [.1, .85, -.1, -1.75], n: .06, w2: 1 }, hold: { R: [-.75, .02, -1.0], L: [-.75, .02, -1.0] }, shrug: { R: [-.3, .75, -1.75], L: [-.3, .75, -1.75], n: -.04, rz: .05 },
   up: { R: [0, 2.85, -.15], L: [0, 2.85, -.15] }, side: { R: [0, 1.5, -.1], L: [-.3, .35, -1.9], rz: .16 }, spin: { R: [-.8, .5, -1.3], L: [-.8, .5, -1.3], ry: TAU }, point: { R: [-.6, 2.5, 0], L: [-.1, .55, -1.75], rz: -.12 },
 };
 
 /* the body every one of them has: groups for the hips, head and arms, and the way they move */
-function body(q, p, { h, neck, head, sh, arm, fore, scale = 1, lids, mouth, hipY = .9 }) {
+export function body(q, p, { h, neck, head, sh, arm, fore, scale = 1, lids, mouth, hipY = .9 }) {
   const g = new T.Group(); g.position.set(p.x, p.y, p.z); g.rotation.y = p.ry; g.scale.setScalar(scale); q.scene.add(g);
   const sub = (par, x, y, z) => { const o = new T.Group(); o.position.set(x, y, z); par.add(o); return o; }, hip = sub(g, 0, hipY, 0), up = sub(hip, 0, -hipY, 0), hd = sub(up, 0, neck, 0), arms = {};
   for (const [n, s] of [['R', -1], ['L', 1]]) { const u = sub(up, s * sh[0], sh[1], sh[2] || 0), f = sub(u, 0, -arm, 0); arms[n] = { u, f, s, a: [0, 0, 0, 0] }; }
@@ -32,8 +33,8 @@ function body(q, p, { h, neck, head, sh, arm, fore, scale = 1, lids, mouth, hipY
   S.pose = (n, t = 2, fast) => { S.now = POSE[n] ? n : 'rest'; S.left = t; S.snap = fast ? 2.4 : 1; if (POSE[n]?.ry) spinTo += POSE[n].ry; S.talk = Math.max(S.talk, Math.min(t, 1.6)); };
   S.step = (dt, t, cam) => {
     if (S.left > 0 && (S.left -= dt) <= 0) S.now = 'rest'; const o = POSE[S.now], k = 1 - Math.exp(-dt * 7 * S.snap);
-    for (const n of ['R', 'L']) { const a = arms[n], e = [...(S.now === 'rest' && S.rest?.[n] || o[n])]; e[3] ||= 0; if (o.w && n === 'R') { e[1] += Math.sin(t * 9) * .22; e[2] += Math.sin(t * 9) * .3; } if (o.st) { e[0] += Math.sin(t * 7 + a.s) * .16 * o.st; e[2] += Math.cos(t * 7 + a.s) * .2 * o.st; } if (S.now === 'rest') { e[0] += Math.sin(t * 1.1 + a.s) * .03; e[1] += Math.sin(t * .9) * .02; if (S.walk) e[0] += Math.sin(S.ph) * a.s * .38 * S.walk; } e.forEach((v, i) => { a.a[i] += (v - a.a[i]) * k; }); a.u.rotation.set(a.a[0], 0, a.s * a.a[1]); a.f.rotation.set(a.a[2], 0, a.s * a.a[3]); }
-    const shk = o.sh ? Math.sin(t * 16) * .012 : 0; lean += ((o.b || 0) - lean) * k; rz += ((o.rz || 0) - rz) * k; nod += ((o.n || 0) - nod) * k; spin += (spinTo - spin) * (1 - Math.exp(-dt * 9)); hip.rotation.set(lean, spin, rz + Math.sin(t * .8) * .012); up.position.y = -hipY + Math.sin(t * 1.7) * .004 + shk;
+    for (const n of ['R', 'L']) { const a = arms[n], e = [...(S.now === 'rest' && S.rest?.[n] || o[n])]; e[3] ||= 0; if (o.w && n === 'R') { e[1] += Math.sin(t * 9) * .22; e[2] += Math.sin(t * 9) * .3; } if (o.w2 && n === 'R') e[2] += Math.sin(t * 8) * .22; if (o.st) { e[0] += Math.sin(t * 7 + a.s) * .16 * o.st; e[2] += Math.cos(t * 7 + a.s) * .2 * o.st; } if (S.now === 'rest') { e[0] += Math.sin(t * 1.1 + a.s) * .03; e[1] += Math.sin(t * .9) * .02; if (S.walk) e[0] += Math.sin(S.ph) * a.s * .38 * S.walk; } e.forEach((v, i) => { a.a[i] += (v - a.a[i]) * k; }); a.u.rotation.set(a.a[0], 0, a.s * a.a[1]); a.f.rotation.set(a.a[2], 0, a.s * a.a[3]); }
+    for (const [l, e] of S.legs || []) l.rotation.x = Math.sin(S.ph || 0) * e * .5 * (S.walk || 0); const shk = o.sh ? Math.sin(t * 16) * .012 : 0; lean += ((o.b || 0) - lean) * k; rz += ((o.rz || 0) - rz) * k; nod += ((o.n || 0) - nod) * k; spin += (spinTo - spin) * (1 - Math.exp(-dt * 9)); hip.rotation.set(lean, spin, rz + Math.sin(t * .8) * .012); up.position.y = -hipY + Math.sin(t * 1.7) * .004 + shk;
     // the eyes of the visitor
     w.copy(cam.position); g.worldToLocal(w); let a = Math.atan2(w.x, w.z), b = Math.atan2(w.y - neck - head, Math.hypot(w.x, w.z)); const can = w.z > .1; a = can ? Math.max(-.85, Math.min(.85, a)) : 0; b = can ? Math.max(-.3, Math.min(.35, b)) : 0; const kk = 1 - Math.exp(-dt * 4); yaw += (a - yaw) * kk; pit += (b - pit) * kk; hd.rotation.set(-pit + nod + Math.sin(t * .7) * .015, yaw * .85, Math.sin(t * .55) * .03, 'YXZ');
     if ((bl -= dt) < 0) bl = 1.8 + Math.random() * 3.2; if (lids) lids.visible = bl < .13; if (mouth) { S.talk = Math.max(0, S.talk - dt); mouth.scale.y = S.hold ? 1.15 : S.talk > 0 ? .35 + Math.abs(Math.sin(t * 11)) * .7 : .18; } S.more?.(dt, t);
@@ -41,20 +42,20 @@ function body(q, p, { h, neck, head, sh, arm, fore, scale = 1, lids, mouth, hipY
   return S;
 }
 /* one arm: sleeve, elbow, hand. Written along -y from the shoulder */
-function limb(q, A, { len, fore, r = .045, r2 = .034, skin, sleeve, cuff, glove, mat = 'cloth', nails, ring }) {
+export function limb(q, A, { len, fore, r = .045, r2 = .034, skin, sleeve, cuff, glove, mat = 'cloth', nails, ring }) {
   q.mover(0, 0, 0, k => { k.ball(mat, 0, 0, 0, r * 1.12, sleeve || skin); k.turn(sleeve ? mat : 'matte', 0, -len, 0, [[r2 * 1.05, 0], [r * .96, len * .55], [r, len], [0, len]], sleeve || skin); }, A.u);
   q.mover(0, 0, 0, k => { const c = cuff || glove || skin, H = glove || skin; k.ball(glove || !cuff ? 'matte' : mat, 0, 0, 0, r2 * 1.08, c); k.turn(cuff ? mat : 'matte', 0, -fore, 0, [[r2 * .66, 0], [r2 * .95, fore * .6], [r2 * 1.04, fore], [0, fore]], c); k.ball('matte', 0, -fore - .035, .004, [.03, .045, .018], H); for (let i = 0; i < 4; i++) { const x = (i - 1.5) * .0145; k.rod('matte', [[x, -fore - .06, .004], [x * 1.12, -fore - .095 + Math.abs(i - 1.4) * .008, .012], [x * 1.12, -fore - .118 + Math.abs(i - 1.4) * .008, .024]], .0078, H); if (nails) k.ball('gloss', x * 1.12, -fore - .124 + Math.abs(i - 1.4) * .008, .028, [.006, .011, .005], nails, { seg: 7 }); } k.rod('matte', [[A.s * -.024, -fore - .022, .008], [A.s * -.044, -fore - .05, .02], [A.s * -.044, -fore - .072, .03]], .0085, H); ring?.(k, -fore - .06); }, A.f);
 }
 /* a pair of eyes with lashes. s: size, c: colour, sh: eyeshadow */
-function eyes(k, { x = .058, y = .02, z = .135, s = 1, c = '#5a3a24', sh, lash = 1, brow, by = .058, wide = 1, lashC = '#17100f', tilt = .12, soft = 0 }) {
+export function eyes(k, { x = .058, y = .02, z = .135, s = 1, c = '#5a3a24', sh, lash = 1, brow, by = .058, wide = 1, lashC = '#17100f', tilt = .12, soft = 0 }) {
   for (const e of [-1, 1]) { const X = e * x; if (sh) k.ball('matte', X, y + .012 * s, z - .008, [.041 * s * wide, .038 * s, .022], sh, { rz: e * tilt }); k.ball('gloss', X, y, z, [.034 * s * wide, .031 * s, .02], '#fffdf8', { rz: e * tilt }); k.ball('gloss', X - e * .002, y - .001, z + .0125 * s, [.0185 * s, .021 * s, .0105], c); k.ball('gloss', X - e * .002, y - .001, z + .0185 * s, [.0095 * s, .0115 * s, .0065], '#120c0c'); k.ball('light', X + .006 * s, y + .009 * s, z + .024 * s, .0042 * s, '#ffffff', { seg: 7 });
     k.rod('matte', [-1, -.5, 0, .5, 1].map(u => [X + u * .034 * s * wide, y + (.031 - u * u * .018) * s + e * u * tilt * .012, z + (.017 - u * u * .012)]), .0045 * s, lashC); for (let i = 0; i < 4 * lash; i++) { const u = .15 + i / (4 * lash) * .95, a = [X + e * u * .034 * s * wide, y + (.031 - u * u * .018) * s + u * tilt * .012, z + .017 - u * u * .012]; k.rod('matte', [a, [a[0] + e * .011 * s, a[1] + .013 * s, a[2] + .007], [a[0] + e * .016 * s, a[1] + .023 * s, a[2] + .006]], .0021 * s, lashC); }
     if (brow) k.rod('matte', [[X - e * .032 * s, y + by * s - .004 + soft * .009, z + .004 + soft * .006], [X + e * .004, y + by * s + .009 + soft * .002, z + .008 + soft * .004], [X + e * .036 * s, y + by * s - .002 - soft * .006, z - .008 + soft * .003]], .0052, brow); }
 }
-const lids = (q, hd, skin, { x = .058, y = .02, z = .135, s = 1, wide = 1 } = {}) => { const g = q.mover(0, 0, 0, k => { for (const e of [-1, 1]) k.ball('matte', e * x, y, z + .004, [.036 * s * wide, .033 * s, .026], skin); }, hd); g.visible = false; return g; };
-const lips = (q, hd, col, y, z, w = .034) => { q.mover(0, y, z, k => { k.rod('gloss', [[-w, .0095, -.009], [-w * .45, .0065, .004], [0, .0035, .006], [w * .45, .0065, .004], [w, .0095, -.009]], .0066, col); k.rod('gloss', [[-w, .0095, -.009], [-w * .5, -.0095, .003], [0, -.0125, .006], [w * .5, -.0095, .003], [w, .0095, -.009]], .0076, col); }, hd); return q.mover(0, y - .003, z, k => k.ball('matte', 0, 0, 0, [w * .62, .017, .008], '#3a0f14'), hd); };
-const shade = (q, p, r) => { const m = new T.Mesh(new T.CircleGeometry(r, 26), new T.MeshBasicMaterial({ color: '#000', transparent: true, opacity: .2, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.set(p.x, p.y + .012, p.z); q.scene.add(m); };
-const pearls = (k, n, r, y, z, s, col, mat = 'gloss', dip = 0) => { for (let i = 0; i < n; i++) { const a = (i / (n - 1) - .5) * 2.5; k.ball(mat, Math.sin(a) * r, y - Math.cos(a) * dip, z + Math.cos(a) * r * .8, s, col, { seg: 8 }); } };
+export const lids = (q, hd, skin, { x = .058, y = .02, z = .135, s = 1, wide = 1 } = {}) => { const g = q.mover(0, 0, 0, k => { for (const e of [-1, 1]) k.ball('matte', e * x, y, z + .004, [.036 * s * wide, .033 * s, .026], skin); }, hd); g.visible = false; return g; };
+export const lips = (q, hd, col, y, z, w = .034) => { q.mover(0, y, z, k => { k.rod('gloss', [[-w, .0095, -.009], [-w * .45, .0065, .004], [0, .0035, .006], [w * .45, .0065, .004], [w, .0095, -.009]], .0066, col); k.rod('gloss', [[-w, .0095, -.009], [-w * .5, -.0095, .003], [0, -.0125, .006], [w * .5, -.0095, .003], [w, .0095, -.009]], .0076, col); }, hd); return q.mover(0, y - .003, z, k => k.ball('matte', 0, 0, 0, [w * .62, .017, .008], '#3a0f14'), hd); };
+export const shade = (q, p, r) => { const m = new T.Mesh(new T.CircleGeometry(r, 26), new T.MeshBasicMaterial({ color: '#000', transparent: true, opacity: .2, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.set(p.x, p.y + .012, p.z); q.scene.add(m); };
+export const pearls = (k, n, r, y, z, s, col, mat = 'gloss', dip = 0) => { for (let i = 0; i < n; i++) { const a = (i / (n - 1) - .5) * 2.5; k.ball(mat, Math.sin(a) * r, y - Math.cos(a) * dip, z + Math.cos(a) * r * .8, s, col, { seg: 8 }); } };
 
 export const FIGURES = {
   /* ---------- the little mouse of the bakery ---------- */
@@ -125,5 +126,5 @@ export const FIGURES = {
   },
 };
 /* eyes close for a moment, each one in their own time */
-function blink(S, lid, t) { if (S.bt == null || t > S.bt + .13) { if (t > (S.bt || 0) + .13) S.bt = t + 1.6 + Math.random() * 3.4; } lid.visible = t > S.bt && t < S.bt + .12; }
-function mouth(S, m, t) { m.scale.y = S.hold ? 1.25 : S.talk > 0 ? .3 + Math.abs(Math.sin(t * 11)) * .8 : .06; }
+export function blink(S, lid, t) { if (S.bt == null || t > S.bt + .13) { if (t > (S.bt || 0) + .13) S.bt = t + 1.6 + Math.random() * 3.4; } lid.visible = t > S.bt && t < S.bt + .12; }
+export function mouth(S, m, t) { m.scale.y = S.hold ? 1.25 : S.talk > 0 ? .3 + Math.abs(Math.sin(t * 11)) * .8 : .06; }
