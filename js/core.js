@@ -6,9 +6,9 @@ export const el = (html) => { const t = document.createElement('template'); t.in
 export const store = {
   get(k, d) { try { const v = localStorage.getItem('metro.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
   set(k, v) { try { localStorage.setItem('metro.' + k, JSON.stringify(v)); return true; } catch { toast('This browser is not saving. Copy anything important.'); return false; } },
-  all() { const o = {}; try { for (const k of Object.keys(localStorage)) if (k.startsWith('metro.') && !['metro.word', 'metro.cache', 'metro.guest'].includes(k)) o[k] = localStorage.getItem(k); } catch {} return o; },
+  all() { const o = {}; try { for (const k of Object.keys(localStorage)) if (k.startsWith('metro.') && !['metro.word', 'metro.cache', 'metro.guest', 'metro.slock', 'metro.slockt'].includes(k)) o[k] = localStorage.getItem(k); } catch {} return o; },
   restore(text) { // brings back a copy made with all(); false when the text is not a whole copy
-    try { const o = JSON.parse(text), ks = Object.keys(o).filter(k => k.startsWith('metro.') && typeof o[k] === 'string'); if (!ks.length) return false; ks.forEach(k => JSON.parse(o[k])); ks.forEach(k => localStorage.setItem(k, o[k])); return true; } catch { return false; }
+    try { const o = JSON.parse(text), ks = Object.keys(o).filter(k => k.startsWith('metro.') && !k.startsWith('metro.slock') && typeof o[k] === 'string'); if (!ks.length) return false; ks.forEach(k => JSON.parse(o[k])); ks.forEach(k => localStorage.setItem(k, o[k])); return true; } catch { return false; }
   }
 };
 export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);

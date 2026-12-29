@@ -6,6 +6,7 @@ import { shelf, claudeCard, claudeFor } from './study-apps.js';
 import { FREE, freeCard } from './study-free.js';
 import { createRio, FACE } from './study-rio.js';
 import { infoCard } from './study-info.js';
+import { locked, others, askDoor, doorOff, onAway, shut } from './study-lock.js';
 
 /* shelves: the list for a day without patience, and the neighbours on top of an open tool */
 export const TABS = [
@@ -57,7 +58,7 @@ export function createStudy({ enter, leave, view, find, hug, xmas, weak }) {
     addEventListener('resize', () => { if (S.on && cur) lay(); });
   }
   /* his guide, his accounts, what stays private, and his wishes */
-  function guide(tab) { drawer(false); $('.gd', root).classList.remove('new'); infoCard(root, { room: id => ALL.includes(id) ? go(id) : travel(() => window.metro.open(id)), shelf: () => bar.open(), rio: () => rio.ask(), land: () => out(), hug, claude: () => claudeCard(root, 'any', null) }, tab); }
+  function guide(tab) { drawer(false); $('.gd', root).classList.remove('new'); infoCard(root, { room: id => ALL.includes(id) ? go(id) : travel(() => window.metro.open(id)), shelf: () => bar.open(), rio: () => rio.ask(), land: () => out(), hug, claude: () => claudeCard(root, 'any', null), lockNow }, tab); }
   const list = () => TABS.map(([, name, ids]) => `<section><h3>${name}</h3>${ids.map(id => roomOf(id)).filter(Boolean).map(r => `<button type="button" data-tool="${r.id}"><b>${r.name}</b><small>${r.what}</small></button>`).join('')}</section>`).join('');
   function drawer(v) { const d = $('.drawer', root); d.hidden = !v; if (v) { d.innerHTML = `<div><header><h2>All tools</h2><button class="ic" type="button" data-shut aria-label="Close">${svg(I.x)}</button></header><div class="shelves">${list()}</div></div>`; $('[data-shut]', d).focus({ preventScroll: true }); } }
 
@@ -123,7 +124,13 @@ export function createStudy({ enter, leave, view, find, hug, xmas, weak }) {
   /* ---------- in and out ---------- */
   /* made ready behind the door, so the first look is not a wait */
   async function warm() { if (!root) build(); await room3d(); }
+  /* the lock: nothing of the room is shown before the password. On Dudu's own device there is no studio at all */
+  const land = () => { if (S.on) out(); else window.metro.home(); };
+  const lockNow = () => { shut(); for (const c of $$('.card', root)) c.remove(); drawer(false); if (S.on) askDoor(() => {}, land); };
+  onAway(() => { if (S.on) askDoor(() => {}, land); });
   function show(id, arg) {
+    if (others()) { land(); return toast('The Studio is only Bubu’s. The land is open for you.'); }
+    if (locked()) return askDoor(() => show(id, arg), land);
     if (!root) build(); const first = !S.on; if (id && !roomOf(id)) id = '';
     if (first) { enter(); S.on = true; clearTimeout(timer); root.hidden = false; root.classList.toggle('plain', plain); root.classList.remove('open', 'fly', 'duo'); cur = ''; dateLine(); paint(); bar.draw(); document.body.classList.add('st'); $('#city').classList.add('now'); }
     if (id) { const w = open(id, arg); if (first) room3d().then(() => { if (!S.on) return; ready(); if (R && cur) { R.on(true); R.jump(cur); R.on(false); } rio.enter(); }); else if (R) R.jump(id); return w; }
@@ -132,7 +139,7 @@ export function createStudy({ enter, leave, view, find, hug, xmas, weak }) {
   const ready = () => { root.classList.add('ready'); root.classList.toggle('plain', plain); };
   function drawerPage() { root.classList.add('plain'); if (!cur) go(store.get('studylast', 'desk')); }
   function out(then) {
-    if (typeof then !== 'function') then = null; if (!S.on) return then?.(); for (const c of $$('.card', root)) c.remove(); const end = () => { S.on = false; cur = ''; document.body.classList.remove('st'); const c = $('#city'); c.style.transform = ''; c.classList.remove('now'); timer = setTimeout(() => { if (!S.on) { root.hidden = true; root.classList.remove('open', 'fly', 'ready'); } }, 420); R?.on(false); leave(); then?.(); };
+    doorOff(); if (typeof then !== 'function') then = null; if (!S.on) return then?.(); for (const c of $$('.card', root)) c.remove(); const end = () => { S.on = false; cur = ''; document.body.classList.remove('st'); const c = $('#city'); c.style.transform = ''; c.classList.remove('now'); timer = setTimeout(() => { if (!S.on) { root.hidden = true; root.classList.remove('open', 'fly', 'ready'); } }, 420); R?.on(false); leave(); then?.(); };
     for (const w of panes.values()) hide(w); drawer(false); if (R && !cur && !calm && root.classList.contains('ready') && !R.busy()) { root.classList.add('fly'); rio.leave(() => R.out(end)); } else { if (R && !root.classList.contains('plain')) rio.gone(); end(); }
   }
   setInterval(() => { if (S.on) { paint(); dateLine(); } }, 30000);
