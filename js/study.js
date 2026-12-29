@@ -5,6 +5,7 @@ import { ROOMS } from './rooms.js';
 import { shelf, claudeCard, claudeFor } from './study-apps.js';
 import { FREE, freeCard } from './study-free.js';
 import { createRio, FACE } from './study-rio.js';
+import { infoCard } from './study-info.js';
 
 /* shelves: the list for a day without patience, and the neighbours on top of an open tool */
 export const TABS = [
@@ -21,13 +22,13 @@ const SIGN = { desk: 'start the day', week: 'your classes', marking: 'essays', m
 /* what is where, from left to right: the arrows say it */
 const PARTS = [[-.92, 'Draw, write'], [-.48, 'Books'], [0, 'Your day'], [.46, 'Research'], [.96, 'Class, music']];
 const svg = p => `<svg class="l" viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
-const I = { back: '<path d="M15 5l-7 7 7 7"/>', list: '<path d="M4 6h7v5H4zM13 6h7v5h-7zM4 14h7v5H4zM13 14h7v5h-7z"/>', find: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/>', heart: '<path d="M12 20S4 15 4 9a4 4 0 0 1 8-1.5A4 4 0 0 1 20 9c0 6-8 11-8 11z"/>', lamp: '<path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/>', mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M9 21h6"/>', l: '<path d="M15 5l-7 7 7 7"/>', r: '<path d="M9 5l7 7-7 7"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>', city: '<path d="M3 20h18M5 20V9l4-3v14M9 20h6V4l-3-1.500V20M15 20V9h4v11"/>' };
+const I = { info: '<path d="M12 6.500C10 5 7 4.500 4 5v13.500c3-.5 6 0 8 1.500 2-1.500 5-2 8-1.500V5c-3-.5-6 0-8 1.500zM12 6.500V20"/>', back: '<path d="M15 5l-7 7 7 7"/>', list: '<path d="M4 6h7v5H4zM13 6h7v5h-7zM4 14h7v5H4zM13 14h7v5h-7z"/>', find: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/>', heart: '<path d="M12 20S4 15 4 9a4 4 0 0 1 8-1.5A4 4 0 0 1 20 9c0 6-8 11-8 11z"/>', lamp: '<path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/>', mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M9 21h6"/>', l: '<path d="M15 5l-7 7 7 7"/>', r: '<path d="M9 5l7 7-7 7"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>', city: '<path d="M3 20h18M5 20V9l4-3v14M9 20h6V4l-3-1.500V20M15 20V9h4v11"/>' };
 export const isWork = id => ALL.includes(id);
 
 /* hooks: enter() rests the city's own controls, leave() gives them back, view(v) lets the city move behind the window, find() opens the search */
 export function createStudy({ enter, leave, view, find, hug, xmas, weak }) {
   const panes = new Map(); let root = null, cur = '', R = null, plain = false, coming = null, timer = 0;
-  const S = { on: false, show, leave: out, back, el: () => root, tool: () => cur, room: () => R, warm, has: id => ALL.includes(id) && !!roomOf(id), go: id => go(id), ask: q => rio?.ask(q) }; let rio = null, bar = null, part = 2;
+  const S = { on: false, show, leave: out, back, el: () => root, tool: () => cur, room: () => R, warm, has: id => ALL.includes(id) && !!roomOf(id), go: id => go(id), ask: q => rio?.ask(q), guide: t => guide(t) }; let rio = null, bar = null, part = 2;
 
 
   const lamp = () => { const s = store.get('studylamp', ''), h = athens().h; return s || (h >= 19 || h < 7 ? 'night' : 'day'); };
@@ -38,15 +39,15 @@ export function createStudy({ enter, leave, view, find, hug, xmas, weak }) {
   function build() {
     root = el(`<section id="study" aria-label="The Studio" hidden><canvas class="r3" aria-hidden="true"></canvas><div class="tags"></div><button class="gate" type="button" data-city><b>WondeRioLand</b><span>Come in</span></button><div class="dim"></div>
       <header class="sbar"><div class="who"><h1>Bubu’s Studio</h1><p class="date"></p></div><button class="btn back" type="button" data-room>${svg(I.back)}<span>Studio</span></button><button class="btn cl" type="button" data-claude>To Claude</button><div class="sub" role="group" aria-label="Neighbours"></div><label class="two"><span>Next to it</span> <select aria-label="A second tool"></select></label>
-        <div class="tl"><button class="ic riof" type="button" data-rio aria-label="Ask Rio" title="Ask Rio">${FACE}</button><button class="ic" type="button" data-find aria-label="Find anything" title="Find anything">${svg(I.find)}</button><button class="ic" type="button" data-hug aria-label="Hug me" title="Hug me">${svg(I.heart)}</button><button class="ic lampb" type="button" data-lampb>${svg(I.lamp)}</button></div></header>
+        <div class="tl"><button class="ic riof" type="button" data-rio aria-label="Ask Rio" title="Ask Rio">${FACE}</button><button class="ic gd" type="button" data-guide aria-label="Your guide" title="Your guide">${svg(I.info)}</button><button class="ic" type="button" data-find aria-label="Find anything" title="Find anything">${svg(I.find)}</button><button class="ic" type="button" data-hug aria-label="Hug me" title="Hug me">${svg(I.heart)}</button><button class="ic lampb" type="button" data-lampb>${svg(I.lamp)}</button></div></header>
       <div class="sheet"></div>
       <footer class="sfoot"><button class="btn g turn" type="button" data-turn="-1">${svg(I.l)}<span></span></button><button class="btn" type="button" data-all>${svg(I.list)}All tools</button><button class="btn g turn" type="button" data-turn="1"><span></span>${svg(I.r)}</button></footer>
       <div class="drawer" role="dialog" aria-label="All tools" hidden></div><p class="heard" role="status" hidden></p></section>`);
-    document.body.append(root); bar = shelf(root); rio = createRio({ root, room: () => R, studio: S, travel, shelf: () => bar.open(), claude: () => claudeCard(root, cur || 'any', cur && panes.get(cur)?.body), hug, SAY }); turned(2);
+    document.body.append(root); bar = shelf(root); rio = createRio({ root, room: () => R, studio: S, travel, shelf: () => bar.open(), claude: () => claudeCard(root, cur || 'any', cur && panes.get(cur)?.body), hug, SAY }); turned(2); $('.gd', root).classList.toggle('new', !store.get('infoseen', false));
     root.addEventListener('click', e => {
       const q = s => e.target.closest(s), t = q('[data-tool]'), n = q('[data-turn]');
       if (t) { drawer(false); go(t.dataset.tool); } if (n) { const k = Math.min(PARTS.length - 1, Math.max(0, part + +n.dataset.turn)); R?.aim(PARTS[k][0]); turned(k); }
-      const fr = q('[data-free-id]'); if (fr) freeCard(root, fr.dataset.freeId); if (q('[data-rio]')) rio.ask(); if (q('[data-claude]')) claudeCard(root, cur, panes.get(cur)?.body);
+      const fr = q('[data-free-id]'); if (fr) freeCard(root, fr.dataset.freeId); if (q('[data-rio]')) rio.ask(); if (q('[data-guide]')) guide(); if (q('[data-claude]')) claudeCard(root, cur, panes.get(cur)?.body);
       if (q('[data-room]')) back(); if (q('[data-all]')) drawer($('.drawer', root).hidden); if (q('[data-shut]') || e.target.matches('.drawer')) drawer(false);
       if (q('[data-city]')) out(); if (q('[data-find]')) find(); if (q('[data-hug]')) hug();
       if (q('[data-lampb]')) { store.set('studylamp', lamp() === 'night' ? 'day' : 'night'); paint(); }
@@ -55,11 +56,13 @@ export function createStudy({ enter, leave, view, find, hug, xmas, weak }) {
     $('.two select', root).onchange = e => { store.set('studypair', { ...store.get('studypair', {}), [cur]: e.target.value }); lay(); };
     addEventListener('resize', () => { if (S.on && cur) lay(); });
   }
+  /* his guide, his accounts, what stays private, and his wishes */
+  function guide(tab) { drawer(false); $('.gd', root).classList.remove('new'); infoCard(root, { room: id => ALL.includes(id) ? go(id) : travel(() => window.metro.open(id)), shelf: () => bar.open(), rio: () => rio.ask(), land: () => out(), hug, claude: () => claudeCard(root, 'any', null) }, tab); }
   const list = () => TABS.map(([, name, ids]) => `<section><h3>${name}</h3>${ids.map(id => roomOf(id)).filter(Boolean).map(r => `<button type="button" data-tool="${r.id}"><b>${r.name}</b><small>${r.what}</small></button>`).join('')}</section>`).join('');
   function drawer(v) { const d = $('.drawer', root); d.hidden = !v; if (v) { d.innerHTML = `<div><header><h2>All tools</h2><button class="ic" type="button" data-shut aria-label="Close">${svg(I.x)}</button></header><div class="shelves">${list()}</div></div>`; $('[data-shut]', d).focus({ preventScroll: true }); } }
 
   const turned = k => { part = k; const t = $$('.turn', root), L = PARTS[k - 1], N = PARTS[k + 1]; [L, N].forEach((x, i) => { t[i].disabled = !x; t[i].setAttribute('aria-label', x ? `Look ${i ? 'right' : 'left'}: ${x[1]}` : 'The end of the room'); $('span', t[i]).textContent = x ? x[1] : ''; }); };
-  const dateLine = () => { const m = window.metro?.meteo; $('.date', root).textContent = `${niceDate(today())}, ${athens().hm}${m ? `, ${m.t}°` : ''}`; };
+  const dateLine = () => { const m = window.metro?.meteo; $('.date', root).textContent = `${innerWidth < 760 ? new Date(today() + 'T12:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) : niceDate(today())}, ${athens().hm}${m ? `, ${m.t}°` : ''}`; };
   /* out through the window together with Rio, and then to the exact place */
   function travel(then) { out(then); }
 

@@ -56,6 +56,9 @@ export function news(d = new Date()) {
 
 /* ---------- where is it, how does it work ---------- */
 const HELP = [
+  ['What can I do here?', 'guide help studio how use what οδηγος βοηθεια', 'Everything is in your guide, Bubu. I helped. I sat on it.', 'Open the guide', 'guide:guide'],
+  ['Who sees what I write?', 'privacy private password account safe sees δεδομενα κωδικος ιδιωτικ', 'Your work stays on this device. The guide says exactly what goes to Dudu.', 'Show me', 'guide:privacy'],
+  ['I want to ask for something new', 'wish want new idea like questionnaire θελω ιδεα', 'There is a long list in your guide. Touch all you like. I am in it too.', 'The list', 'guide:likes'],
   ['Ask me something, Rio', 'quiz question ask film κουιζ', 'Five questions, Bubu. I already know I will like the answers.', 'Start', 'quiz'],
   ['How do I go to WondeRioLand?', 'land wonderioland city go μερος πολη', 'Touch the big window, Bubu. I am coming too.', 'Take me', 'land'],
   ['How do I move in the land?', 'move travel drag zoom turn κινηθω', 'One finger travels. Two fingers turn it and bring it closer. Touch a building and it opens.', 'Try it', 'land'],
@@ -111,7 +114,7 @@ export function createRio({ root, room, studio, travel, shelf, claude, hug, SAY 
     c.addEventListener('click', e => {
       const d = s => e.target.closest(s)?.dataset; let x; if (e.target === c || d('[data-shut]')) return c.remove(); if (d('[data-all]')) { I.value = ''; list(); } if (d('[data-mic]')) listen(t => { I.value = t; go(t); });
       if (x = d('[data-h]')) { const h = HELP[x.h]; I.value = h[0]; put([{ t: h[0], say: h[2], b: h[3], go: h[4] }]); } if (d('[data-c]')) toClaude(I.value.trim()); if (d('[data-w]')) { wish('rio', I.value.trim()); }
-      if (x = d('[data-r]')) { c.remove(); const g = res[x.r].go; if (g === 'land') travel(() => app().home()); else if (g === 'shelf') shelf(); else if (g === 'claude') claude(); else if (g === 'hug') hug(); else if (g === 'quiz') ask5(); else { const id = g.slice(5); studio.has(id) ? studio.go(id) : travel(roomOf(id) && open(roomOf(id)) ? place(id) : () => { app().home(); toast('Nothing there yet. It comes when there is something.'); }); } }
+      if (x = d('[data-r]')) { c.remove(); const g = res[x.r].go; if (g === 'land') travel(() => app().home()); else if (g === 'shelf') shelf(); else if (g === 'claude') claude(); else if (g === 'hug') hug(); else if (g === 'quiz') ask5(); else if (g.startsWith('guide:')) studio.guide(g.slice(6)); else { const id = g.slice(5); studio.has(id) ? studio.go(id) : travel(roomOf(id) && open(roomOf(id)) ? place(id) : () => { app().home(); toast('Nothing there yet. It comes when there is something.'); }); } }
     });
     root.append(c); q ? (I.value = q, go(q)) : list(); if (matchMedia('(pointer:fine)').matches) I.focus(); else $('[data-shut]', c).focus({ preventScroll: true });
   }
