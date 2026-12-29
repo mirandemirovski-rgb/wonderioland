@@ -1,13 +1,13 @@
 // Keeps the app usable with no signal, and lets a new version in only as a whole. Private data from the sheet is never stored here.
 // Do not edit the version or the list by hand: node tools/stamp.mjs writes both.
-const V = 'metro-26';
+const V = 'metro-27';
 const FILES = {
   'config.js': '97a6cace00c87ce6',
   'css/app.css': '41df441ee18047a0',
   'css/evening.css': 'e9312fd118df515e',
   'css/fonts.css': 'e1c2a2cf55455591',
   'css/inside.css': '77f9181f06d8ba4c',
-  'css/study-first.css': '1d3537c3e6c30910',
+  'css/study-first.css': '09072c6060c59b6b',
   'css/study.css': '60cdb9f4b19520e4',
   'css/surprises.css': '4a297fa355ed6652',
   'fonts/commissioner-greek.woff2': '75d4734b1d207892',
@@ -88,7 +88,7 @@ const FILES = {
   'js/study-cat.js': 'eb3b6fbcd845ca04',
   'js/study-draw.js': 'e86e8bbce46ff91c',
   'js/study-free.js': 'fa122e9fc5741231',
-  'js/study-info.js': 'd4dc7c8bd57acfc5',
+  'js/study-info.js': 'e75e040c8c3dbcc0',
   'js/study-likes.js': '49e02a0977084c2e',
   'js/study-music.js': 'b0f63a4179465c64',
   'js/study-quiz.js': 'c1ea09c463c77e1a',
