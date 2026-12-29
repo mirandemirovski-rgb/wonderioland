@@ -67,7 +67,7 @@ const HELP = [
   ['How do I take a text to Claude?', 'claude text correct κειμενο διορθωσε', 'Open a tool, for example Marking or Email, and touch “To Claude” at the top. It takes your text with it.', 'Try with a text', 'claude'],
   ['How do I put an app on the shelf?', 'app add shelf put εφαρμογη προσθηκη ραφι', 'Go to the end of the shelf and touch “More”. You can put anything there that has a web address.', 'Open the shelf', 'shelf'],
   ['How do I put this on my phone?', 'install phone download icon home εγκατασταση κινητο', 'In Chrome, open the menu with the three dots and choose “Add to Home screen”. Then it opens like any other app.', '', ''],
-  ['Is my writing saved?', 'save saved lost backup σωσω χαθηκε', 'Yes, on this phone or laptop, while you write. For a safe copy, Pocket can make one of everything.', 'Open Pocket', 'room:pocket'],
+  ['Is my writing saved?', 'save saved lost backup σωσω χαθηκε', 'Yes, on this phone or laptop, while you write. Pocket can copy your notes and lists. Save important texts and drawings as files.', 'Open Pocket', 'room:pocket'],
   ['What is a free place?', 'free empty place wish need ελευθερο χρειαζομαι', 'An object with no job yet. Touch it, say what you need, and Dudu reads it.', '', ''],
   ['When does my bus come?', 'bus oasa stop λεωφορειο σταση', 'The live times are on OASA, on your shelf. The Bus Office in the land has a story and a song for the ride.', 'The Bus Office', 'room:bus'],
   ['I am sad', 'sad tired stress bad hug λυπη κουραση αγκαλια στεναχωρ', 'Come here, Bubu. I am not going anywhere. And Dudu left something for you.', 'Hug me', 'hug'],
