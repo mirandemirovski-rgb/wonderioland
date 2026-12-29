@@ -37,33 +37,44 @@ const PAGE = {
     <div class="row"><button class="btn" type="button" data-go="pocket">Open Pocket</button></div>`,
 };
 
-/* ---------- what would you like: one touch is yes, a second touch is "very much" ---------- */
-const got = () => store.get('likes', {}), said = () => store.get('likesaid', {});
-const lines = () => { const g = got(), s = said(); return LIKES.map(([id, name, , L]) => { const on = L.filter(t => g[id + ':' + t]), t = [...on.filter(t => g[id + ':' + t] > 1).map(t => '★ ' + t), ...on.filter(t => g[id + ':' + t] === 1), ...(s[id]?.trim() ? [`“${s[id].trim()}”`] : [])]; return t.length ? { id, name, t } : null; }).filter(Boolean); };
+/* ---------- what would you like: three stars and a comment for each ---------- */
+const HOW = ['', 'a little', 'yes', 'very much'], STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.200l2.700 5.700 6.200.8-4.500 4.300 1.100 6.200L12 17.200l-5.500 3 1.100-6.200L3.100 9.700l6.200-.8z"/></svg>', TALK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.500h16v11h-9l-4.500 4v-4H4z"/></svg>';
+/* the first form of this page knew only "yes" (1) and "very much" (2) */
+const got = () => { const n = store.get('likestars', null); if (n) return n; const o = store.get('likes', {}), g = {}; for (const k in o) g[k] = o[k] > 1 ? 3 : 2; store.set('likestars', g); return g; };
+const said = () => store.get('likesaid', {}), notes = () => store.get('likenotes', {});
+const lines = () => { const g = got(), s = said(), c = notes(); return LIKES.map(([id, name, , L]) => { const v = t => g[id + ':' + t] || 0, w = t => (c[id + ':' + t] || '').trim(), t = L.filter(t => v(t) || w(t)).sort((x, y) => v(y) - v(x)).map(t => `${v(t) ? '★'.repeat(v(t)) + ' ' : ''}${t}${w(t) ? ` (“${w(t)}”)` : ''}`); if (s[id]?.trim()) t.push(`“${s[id].trim()}”`); return t.length ? { id, name, t } : null; }).filter(Boolean); };
 /* one message holds 2000 letters, so a long part becomes two */
 const letters = () => lines().flatMap(({ id, name, t }) => { const out = []; let m = ''; for (const x of t) { if (m && (m + '; ' + x).length > 1700) { out.push(m); m = ''; } m += (m ? '; ' : '') + x; } out.push(m); return out.map((m, i) => ({ key: id + i, text: `What he would like, ${name} → ${m}` })); });
 async function send(text) {
   for (let i = 0; i < 4; i++) { const r = await fetch(window.METRO.api, { method: 'POST', body: JSON.stringify({ k: store.get('word', ''), type: 'answer', text }) }).then(r => r.json()); if (r.ok) return true; if (r.error !== 'busy') return false; await new Promise(q => setTimeout(q, 1500)); } return false;
 }
 function likes(B) {
-  B.innerHTML = `<p class="lead">Touch everything you would like to have here. Touch again for a star: you want it very much. It is a list of wishes, not a promise. Dudu reads it and you choose together.</p>
+  B.innerHTML = `<p class="lead">Give stars to what you would like to have here. Leave the rest empty. The small bubble is for a comment.</p><p class="how"><span>${STAR}a little</span><span>${STAR}${STAR}yes</span><span>${STAR}${STAR}${STAR}very much</span></p><p>These are wishes, not promises. Dudu reads them and you choose together.</p>
     <div class="chips jump">${LIKES.map(([id, n]) => `<button class="chip" type="button" data-to="${id}">${n}<i></i></button>`).join('')}</div>
-    ${LIKES.map(([id, n, q, L]) => `<section id="lk-${id}"><h3>${n}</h3><p>${q}</p><div class="chips likes">${L.map((t, i) => `<button class="chip" type="button" data-like="${id}:${i}">${t}</button>`).join('')}</div><textarea rows="2" maxlength="1500" data-said="${id}" aria-label="${n}, in your own words" placeholder="Something else, in your own words"></textarea></section>`).join('')}
+    ${LIKES.map(([id, n, q, L]) => `<section id="lk-${id}"><h3>${n}</h3><p>${q}</p><div class="likes">${L.map((t, i) => `<div class="wish" data-like="${id}:${i}" role="group" aria-label="${t}"><span>${t}</span><div class="wstar">${[1, 2, 3].map(v => `<button type="button" data-v="${v}" aria-label="${HOW[v]}" title="${HOW[v]}">${STAR}</button>`).join('')}</div><button class="wtalk" type="button" data-cm aria-label="A comment" title="A comment">${TALK}</button></div>`).join('')}</div><textarea rows="2" maxlength="1500" data-said="${id}" aria-label="${n}, in your own words" placeholder="Something else, in your own words"></textarea></section>`).join('')}
     <div class="lkend"><p role="status"></p><div class="row"><button class="btn" type="button" data-give>Give it to Dudu</button><button class="btn g" type="button" data-copy>Copy my list</button></div></div>`;
   const by = Object.fromEntries(LIKES.map(l => [l[0], l[3]])), key = d => { const [id, i] = d.split(':'); return id + ':' + by[id][i]; }, P = $('.lkend p', B);
   const draw = () => {
-    const g = got(); $$('[data-like]', B).forEach(b => { const v = g[key(b.dataset.like)] || 0; b.dataset.v = v; b.setAttribute('aria-pressed', !!v); b.setAttribute('aria-label', b.textContent + (v > 1 ? ', very much' : '')); });
+    const g = got(), c = notes(); $$('.wish', B).forEach(b => { const k = key(b.dataset.like), v = g[k] || 0; b.classList.toggle('on', !!v); $$('[data-v]', b).forEach(x => { x.classList.toggle('on', x.dataset.v <= v); x.setAttribute('aria-pressed', +x.dataset.v === v); }); $('.wtalk', b).classList.toggle('on', !!c[k]?.trim()); });
     $$('.jump i', B).forEach((n, i) => { const c = LIKES[i][3].filter(t => g[LIKES[i][0] + ':' + t]).length; n.textContent = c || ''; });
-    const n = Object.keys(g).length, s = Object.values(g).filter(v => v > 1).length; P.textContent = n ? `${n} chosen${s ? `, ${s} with a star` : ''}` : 'Nothing chosen yet';
+    const n = Object.values(g).filter(Boolean).length, s = Object.values(g).filter(v => v > 2).length, m = Object.values(c).filter(t => t.trim()).length; P.textContent = [n && `${n} with stars`, s && `${s} very much`, m && `${m} comment${m > 1 ? 's' : ''}`].filter(Boolean).join(', ') || 'No stars yet';
   };
   $$('[data-said]', B).forEach(t => { t.value = said()[t.dataset.said] || ''; t.oninput = () => store.set('likesaid', { ...said(), [t.dataset.said]: t.value }); });
+  /* the comment opens under its line, and an opened one stays open */
+  const comment = (r, focus) => {
+    const k = key(r.dataset.like); let t = $('textarea', r);
+    if (!t) { t = el('<textarea rows="1" maxlength="300" aria-label="Your comment" placeholder="Your comment"></textarea>'); t.value = notes()[k] || ''; t.oninput = () => { store.set('likenotes', { ...notes(), [k]: t.value }); draw(); }; r.append(t); }
+    if (focus) t.focus();
+  };
+  $$('.wish', B).forEach(r => { if (notes()[key(r.dataset.like)]) comment(r); });
   B.onclick = async e => {
-    const q = s => e.target.closest(s), k = q('[data-like]'), j = q('[data-to]'), give = q('[data-give]');
-    if (k) { const g = got(), id = key(k.dataset.like), v = ((g[id] || 0) + 1) % 3; if (v) g[id] = v; else delete g[id]; store.set('likes', g); buzz(8); draw(); }
+    const q = s => e.target.closest(s), k = q('.wish [data-v]'), j = q('[data-to]'), give = q('[data-give]');
+    if (k) { const g = got(), id = key(q('.wish').dataset.like), v = +k.dataset.v; g[id] = g[id] === v ? 0 : v; store.set('likestars', g); buzz(8); draw(); }
+    if (q('[data-cm]')) comment(q('.wish'), true);
     if (j) $('#lk-' + j.dataset.to, B).scrollIntoView({ block: 'start', behavior: 'smooth' });
-    if (q('[data-copy]')) { const L = lines(); if (!L.length) return toast('Choose something first'); copy(L.map(l => `${l.name}\n${l.t.map(t => '- ' + t).join('\n')}`).join('\n\n')); }
+    if (q('[data-copy]')) { const L = lines(); if (!L.length) return toast('Give a star first'); copy(L.map(l => `${l.name}\n${l.t.map(t => '- ' + t).join('\n')}`).join('\n\n')); }
     if (give) {
-      const L = letters(), sent = store.get('likesent', {}), todo = L.filter(l => sent[l.key] !== l.text); if (!L.length) return toast('Choose something first');
+      const L = letters(), sent = store.get('likesent', {}), todo = L.filter(l => sent[l.key] !== l.text); if (!L.length) return toast('Give a star first');
       if (DATA.preview || store.get('guest', false)) { P.textContent = 'On this device nothing is sent. The list is kept here, and you can copy it.'; return; }
       if (!todo.length) { P.textContent = 'Dudu already has this list.'; return; }
       give.disabled = true; P.textContent = 'On its way…'; let ok = true;
