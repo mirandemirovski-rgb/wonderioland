@@ -3,9 +3,10 @@
 import { $, $$, el, store, toast, buzz, chime, copy, DATA } from './core.js';
 import { ROOMS } from './rooms.js';
 import { LIKES } from './study-likes.js';
+import { lockPage, hasLock } from './study-lock.js';
 
 const X = '<svg class="l" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
-const TABS = [['guide', 'What you can do'], ['day', 'For your day'], ['accounts', 'Accounts'], ['privacy', 'Privacy'], ['likes', 'What would you like?']];
+const TABS = [['guide', 'What you can do'], ['day', 'For your day'], ['accounts', 'Accounts'], ['privacy', 'Privacy'], ['lock', 'Your lock'], ['likes', 'What would you like?']];
 const room = id => ROOMS.find(r => r.id === id), go = (id, t, s) => `<button type="button" data-go="${id}"><b>${t || room(id)?.name}</b><small>${s || room(id)?.what}</small></button>`;
 const list = L => `<div class="glist">${L.join('')}</div>`, para = L => `<ul class="gul">${L.map(t => `<li>${t}</li>`).join('')}</ul>`;
 
@@ -30,6 +31,7 @@ const PAGE = {
     <h3>On a computer at the college</h3>${para(['Use a private window (Incognito) for your mail and for this place.', 'If the browser asks to save a password, say no.', 'Close all private windows when you leave. Save your work somewhere else first: a private window forgets everything.'])}
     <p class="note">If one day you want an account connected, for example your calendar, it will be your choice, on Google’s own page, and you will see first what it can read.</p>`,
   privacy: () => `<p class="lead">Your studio is yours. Dudu does not see what you write, draw or keep here.</p>
+    <div class="row"><button class="btn" type="button" data-p2="lock">${hasLock() ? 'Your lock' : 'Lock it with a password'}</button></div>
     <h3>Stays on this device</h3>${para(['Your notes, texts, drawings, lecture plans, marking, pupils, references and changes to your week.', 'The links on your wall, your music and your shelf.', 'It is not on your other devices, and there is no copy anywhere else.'])}
     <h3>Goes to Dudu</h3>${para(['What you send yourself: a drawing or a link “to Dudu”, a wish, and the answers on the last page here.', 'Your answers to Rio’s questions and to the question of the day.', 'Small signs: a hug you asked for, your lamp, “good night”, a photo you keep with a heart, and when you open or answer something Dudu sent you.', 'It goes into a private Google Sheet that Dudu owns.'])}
     <h3>Other services</h3>${para(['When you speak instead of typing, Chrome sends the sound to Google to make the text.', 'Songs and videos come from YouTube, Spotify, Instagram or TikTok. They see what you play, as always.', 'Google Translate and Claude get a text only when you send it there.', 'The weather is for Athens. This place does not ask where you are.'])}
@@ -89,7 +91,7 @@ function likes(B) {
 export function infoCard(root, act, tab = 'guide') {
   $('.card[data-info]', root)?.remove(); store.set('infoseen', true);
   const n = el(`<div class="card" data-info role="dialog" aria-label="Your guide"><div><div class="ghead"><header><h2>Your guide</h2><button class="ic" type="button" data-shut aria-label="Close">${X}</button></header><nav class="gtabs" aria-label="Pages">${TABS.map(([k, t]) => `<button class="chip" type="button" data-p="${k}">${t}</button>`).join('')}</nav></div><div class="gbody"></div></div></div>`), B = $('.gbody', n);
-  const show = k => { $$('[data-p]', n).forEach(b => b.setAttribute('aria-pressed', b.dataset.p === k)); const t = $(`[data-p="${k}"]`, n); t.parentNode.scrollLeft = t.offsetLeft - 60; B.onclick = null; if (k === 'likes') likes(B); else B.innerHTML = PAGE[k]() + (k === 'guide' ? '<div class="row"><button class="btn" type="button" data-p2="likes">Tell us what you would like</button></div>' : ''); n.firstElementChild.scrollTop = 0; };
+  const show = k => { $$('[data-p]', n).forEach(b => b.setAttribute('aria-pressed', b.dataset.p === k)); const t = $(`[data-p="${k}"]`, n); t.parentNode.scrollLeft = t.offsetLeft - 60; B.onclick = null; if (k === 'likes') likes(B); else if (k === 'lock') lockPage(B, { lockNow: act.lockNow }); else B.innerHTML = PAGE[k]() + (k === 'guide' ? '<div class="row"><button class="btn" type="button" data-p2="likes">Tell us what you would like</button></div>' : ''); n.firstElementChild.scrollTop = 0; };
   n.addEventListener('click', e => {
     const q = s => e.target.closest(s); if (e.target === n || q('[data-shut]')) return n.remove(); const p = q('[data-p]')?.dataset.p || q('[data-p2]')?.dataset.p2; if (p) show(p);
     const g = q('[data-go]')?.dataset.go, a = q('[data-act]')?.dataset.act; if (g) { n.remove(); act.room(g); } if (a) { n.remove(); act[a](); }

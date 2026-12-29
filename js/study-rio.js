@@ -56,6 +56,7 @@ export function news(d = new Date()) {
 
 /* ---------- where is it, how does it work ---------- */
 const HELP = [
+  ['How do I lock my studio?', 'lock password close private key κλειδωμα κλειδωνω κωδικος', 'With a password only you know. I will not tell anyone. I am a cat.', 'Your lock', 'guide:lock'],
   ['What can I do here?', 'guide help studio how use what οδηγος βοηθεια', 'Everything is in your guide, Bubu. I helped. I sat on it.', 'Open the guide', 'guide:guide'],
   ['Who sees what I write?', 'privacy private password account safe sees δεδομενα κωδικος ιδιωτικ', 'Your work stays on this device. The guide says exactly what goes to Dudu.', 'Show me', 'guide:privacy'],
   ['I want to ask for something new', 'wish want new idea like questionnaire θελω ιδεα', 'There is a long list in your guide. Touch all you like. I am in it too.', 'The list', 'guide:likes'],
