@@ -1,6 +1,6 @@
 // Keeps the app usable with no signal, and lets a new version in only as a whole. Private data from the sheet is never stored here.
 // Do not edit the version or the list by hand: node tools/stamp.mjs writes both.
-const V = 'metro-23';
+const V = 'metro-24';
 const FILES = {
   'config.js': '97a6cace00c87ce6',
   'css/app.css': '41df441ee18047a0',
@@ -31,7 +31,7 @@ const FILES = {
   'js/art.js': 'cfb9072db6896e31',
   'js/backstage-more.js': 'f00acc19575de091',
   'js/backstage.js': '79d92597f4af355e',
-  'js/bears.js': 'c564b6bc2cadbc3f',
+  'js/bears.js': 'b19472656700f38b',
   'js/book.js': 'f96a956aff4dd9ec',
   'js/build.js': '04441b1136de708a',
   'js/cat.js': 'd7036ebfc557f7cc',
@@ -47,8 +47,8 @@ const FILES = {
   'js/enter.js': '6a3630b73f632edb',
   'js/evening.js': '024bc11a7a672e95',
   'js/figures-visit.js': 'd407538f0cf84bab',
-  'js/figures.js': '22afd1e2eaa9982b',
-  'js/flora.js': '91d76ea6ed579dce',
+  'js/figures.js': 'a14e47ce3feddb44',
+  'js/flora.js': '25e327452ad4d3da',
   'js/folk.js': '266802e455fd0b66',
   'js/fresh.js': '5af5b23dcda00efc',
   'js/fx.js': '501f2c8a0e7f26d6',
@@ -62,7 +62,7 @@ const FILES = {
   'js/kit.js': '3110e6be88f42004',
   'js/land.js': '80a08862e6fbf70c',
   'js/light.js': 'dfd073935bd55990',
-  'js/living.js': 'a8a5caa8d12735f4',
+  'js/living.js': '469a47a12ca5029e',
   'js/nanny.js': 'd204736c5c20928f',
   'js/places-long.js': 'ea80441134576808',
   'js/places-round.js': '4c13bc0ded8a3fc4',
@@ -105,7 +105,7 @@ const FILES = {
   'js/vendor/qrcode.js': '18ae399f81182bc9',
   'js/vendor/three.module.min.js': '08fd7545d13d2c7f',
   'js/visitor.js': '4a83c6ab4fb851de',
-  'js/walkers.js': 'a7fab7ae40d8f7ac',
+  'js/walkers.js': '2964b5c8fa310a46',
   'js/world.js': '1eb731c8dfe3d044',
   'js/worlds.js': '4f206fb7beaf806d',
   'loves/families.json': '18a89905be7ed509',
