@@ -1,5 +1,6 @@
 // Rio and Paris, alive in the city. Rio does anything, also the impossible. Paris only walks, and does not care.
 // What Rio does depends only on the clock, so two people who look at the same moment see the same Rio.
+import { softSpot } from './figures.js';
 import * as T from 'three';
 import { TAU, clamp, coast, lerp, riverX, sm } from './land.js';
 import { POSE, makeCat } from './cat.js';
@@ -26,7 +27,7 @@ export const ACTS = [
 export function createLiving({ roomy, clear, open, mk, mat, scene, deck, along, WAY, cars, spots, noMirror, calm }) {
   const glass = (geo, col, op) => { const m = new T.Mesh(geo, new T.MeshBasicMaterial({ color: col, transparent: true, opacity: op, depthWrite: false })); return m; };
 
-  const cat = paris => { const c = makeCat(paris, mat); scene.add(c.g); c.shade = new T.Mesh(new T.CircleGeometry(1, 20).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: '#05040c', transparent: true, opacity: .34, depthWrite: false })); scene.add(c.shade); noMirror.push(c.shade); return c; };
+  const cat = paris => { const c = makeCat(paris, mat); scene.add(c.g); c.shade = softSpot(1.35, .9); scene.add(c.shade); noMirror.push(c.shade); return c; };
   const rio = cat();
   const twins = Array.from({ length: 4 }, () => cat()); twins.forEach(t => { t.g.visible = t.shade.visible = false; });
   const paris = cat(true);

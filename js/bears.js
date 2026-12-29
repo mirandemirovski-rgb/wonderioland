@@ -1,5 +1,6 @@
 // Bubu and Dudu, two bears of our own design. Each one has his own day and his own way round the land.
 // Their day depends only on the clock, so two phones show the same. They walk opposite ways on the long path: that is why they meet.
+import { softSpot } from './figures.js';
 import * as T from 'three';
 import { TAU, clamp, lerp, sm } from './land.js';
 
@@ -68,7 +69,7 @@ export function createBears({ roomy, open, mk, mat, scene, deck, along, way: W, 
     const arm = q => { const m = mk(b => { b.raw(new T.CapsuleGeometry(.185, .5, 10, 22), b.at(0, -.36, 0, 1, 1, 1), F, G); b.sph(0, -.62, .02, .215, .22, .21, F, G); }); m.position.set(q * .5, .86, .04); m.userData.q = q; up.add(m); return m; };
     const leg = q => { const m = mk(b => { b.raw(new T.CapsuleGeometry(.265, .2, 10, 24), b.at(0, -.2, 0), F, G); b.sph(0, -.43, .09, .285, .19, .35, F, G); b.sph(0, -.585, .12, .19, .05, .23, SOLE, G); }); m.position.set(q * .34, .62, 0); m.userData.q = q; rig.add(m); return m; };
     const A = [arm(1), arm(-1)], Lg = [leg(1), leg(-1)]; up.add(body, head); up.position.y = .74; head.position.y = 1.02;
-    const shade = new T.Mesh(new T.CircleGeometry(1, 24).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: '#05040c', transparent: true, opacity: .36, depthWrite: false })); scene.add(shade); noMirror.push(shade);
+    const shade = softSpot(1.35, .9); scene.add(shade); noMirror.push(shade);
     /* the small things he carries */
     const prop = {}, put = (k, on, p, f) => { const m = mk(f); m.position.set(...p); m.visible = false; on.add(m); (prop[k] ||= []).push(m); };
     put('read', up, [0, .56, .98], b => { for (const q of [-1, 1]) { b.box(q * .3, -.03, 0, .6, .05, .78, K2, { rz: q * .18, rx: .5 }); b.box(q * .29, .02, 0, .53, .06, .7, '#fff7e6', { rz: q * .18, rx: .5, glow: .15 }); } });

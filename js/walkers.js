@@ -1,4 +1,5 @@
 // People from the places, and visitors, walking in the land. The same figures as inside (figures.js), dressed for the light outside.
+import { softSpot } from './figures.js';
 import * as T from 'three';
 import { TAU, clamp, lerp, sm } from './land.js';
 import { Kit } from './build.js';
@@ -31,8 +32,8 @@ export function createWalkers({ mat, scene, deck, along, WAY, noMirror, clear, p
   function person({ id, make, name, plan, size = 1, r = .5, lift = 0, sp = 6, group = '', rank = 2.5, words }) {
     const g = new T.Group(), rig = new T.Group(); g.add(rig); scene.add(g);
     const q = { scene: rig, K: { box() {} }, place: {}, glow: none, motes: none, mover: (x, y, z, f, on = rig) => { const m = new T.Group(), k = new LandKit(); f(k); k.build(mat, m); m.position.set(x, y, z); on.add(m); return m; } };
-    const F = make(q, { x: 0, y: lift, z: 0, ry: 0 }); if (F.desk) F.desk.visible = false; rig.traverse(o => { if (o.material?.isMeshBasicMaterial && o.geometry.type === 'CircleGeometry') o.visible = false; });
-    const shade = new T.Mesh(new T.CircleGeometry(1, 24).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: '#05040c', transparent: true, opacity: .34, depthWrite: false })); scene.add(shade); noMirror.push(shade);
+    const F = make(q, { x: 0, y: lift, z: 0, ry: 0 }); if (F.desk) F.desk.visible = false; rig.traverse(o => { if (o.spot) o.visible = false; });
+    const shade = softSpot(1.35, .9); scene.add(shade); noMirror.push(shade);
     const s = SIZE * size, c = { id, g, shade, fig: F, r: r * size, k: 0, ry: null, name, words, tall: F.h * s, tap(p = 'wave', t = 3) { c.hold = performance.now() / 1000 + t; c.at = [g.position.x, g.position.z]; F.pose(p, t); } }; let ph = 0, amp = 0, was = '', fresh = true, still = false;
     c.move = (dt, tt, a) => {
       const o = silent && id[0] !== 's' ? null : plan(a, c); if (!o) { g.visible = shade.visible = false; c.k = 0; fresh = true; return; }
@@ -40,7 +41,7 @@ export function createWalkers({ mat, scene, deck, along, WAY, noMirror, clear, p
       still = !(o.amp > .3); amp = lerp(amp, o.amp || 0, 1 - Math.exp(-dt * 5)); ph += dt * sp; if (c.ry == null || fresh) c.ry = o.ry; c.ry += Math.atan2(Math.sin(o.ry - c.ry), Math.cos(o.ry - c.ry)) * (1 - Math.exp(-dt * 5)); c.fresh = fresh; fresh = false;
       const want = o.pose || 'rest'; if (!held && want !== was) { F.pose(want, 60); was = want; } if (held) was = '';
       F.walk = amp; F.ph = ph; F.step(dt, tt, cam); g.visible = true; g.position.set(o.x, o.y, o.z); g.rotation.y = c.ry; c.k = o.k ?? 1; g.scale.setScalar(Math.max(.001, s * c.k)); rig.position.y = Math.abs(Math.cos(ph)) * .035 * amp; rig.rotation.z = Math.sin(ph) * .03 * amp;
-      shade.visible = c.k > .3; shade.position.set(o.x, o.y + .06, o.z); shade.scale.setScalar(c.r * 1.05 * c.k);
+      shade.visible = c.k > .3; shade.position.set(o.x, o.y + .04, o.z); shade.scale.setScalar(c.r * 1.05 * c.k);
     };
     c.crowd = () => ({ id, c, r: c.r, on: c.k > .3, still, rank, ry: c.ry || 0, group, fresh: c.fresh }); c.gone = () => { scene.remove(g, shade); g.traverse(o => o.geometry?.dispose()); list.delete(id); pets.guests.splice(pets.guests.indexOf(c), 1); };
     list.set(id, c); pets.guests.push(c); return c;
