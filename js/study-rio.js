@@ -56,6 +56,9 @@ export function news(d = new Date()) {
 
 /* ---------- where is it, how does it work ---------- */
 const HELP = [
+  ['What can I do here?', 'guide help studio how use what οδηγος βοηθεια', 'Everything is in your guide, Bubu. I helped. I sat on it.', 'Open the guide', 'guide:guide'],
+  ['Who sees what I write?', 'privacy private password account safe sees δεδομενα κωδικος ιδιωτικ', 'Your work stays on this device. The guide says exactly what goes to Dudu.', 'Show me', 'guide:privacy'],
+  ['I want to ask for something new', 'wish want new idea like questionnaire θελω ιδεα', 'There is a long list in your guide. Touch all you like. I am in it too.', 'The list', 'guide:likes'],
   ['Ask me something, Rio', 'quiz question ask film κουιζ', 'Five questions, Bubu. I already know I will like the answers.', 'Start', 'quiz'],
   ['How do I go to WondeRioLand?', 'land wonderioland city go μερος πολη', 'Touch the big window, Bubu. I am coming too.', 'Take me', 'land'],
   ['How do I move in the land?', 'move travel drag zoom turn κινηθω', 'One finger travels. Two fingers turn it and bring it closer. Touch a building and it opens.', 'Try it', 'land'],
@@ -64,7 +67,7 @@ const HELP = [
   ['How do I take a text to Claude?', 'claude text correct κειμενο διορθωσε', 'Open a tool, for example Marking or Email, and touch “To Claude” at the top. It takes your text with it.', 'Try with a text', 'claude'],
   ['How do I put an app on the shelf?', 'app add shelf put εφαρμογη προσθηκη ραφι', 'Go to the end of the shelf and touch “More”. You can put anything there that has a web address.', 'Open the shelf', 'shelf'],
   ['How do I put this on my phone?', 'install phone download icon home εγκατασταση κινητο', 'In Chrome, open the menu with the three dots and choose “Add to Home screen”. Then it opens like any other app.', '', ''],
-  ['Is my writing saved?', 'save saved lost backup σωσω χαθηκε', 'Yes, on this phone or laptop, while you write. For a safe copy, Pocket can make one of everything.', 'Open Pocket', 'room:pocket'],
+  ['Is my writing saved?', 'save saved lost backup σωσω χαθηκε', 'Yes, on this phone or laptop, while you write. Pocket can copy your notes and lists. Save important texts and drawings as files.', 'Open Pocket', 'room:pocket'],
   ['What is a free place?', 'free empty place wish need ελευθερο χρειαζομαι', 'An object with no job yet. Touch it, say what you need, and Dudu reads it.', '', ''],
   ['When does my bus come?', 'bus oasa stop λεωφορειο σταση', 'The live times are on OASA, on your shelf. The Bus Office in the land has a story and a song for the ride.', 'The Bus Office', 'room:bus'],
   ['I am sad', 'sad tired stress bad hug λυπη κουραση αγκαλια στεναχωρ', 'Come here, Bubu. I am not going anywhere. And Dudu left something for you.', 'Hug me', 'hug'],
@@ -111,7 +114,7 @@ export function createRio({ root, room, studio, travel, shelf, claude, hug, SAY 
     c.addEventListener('click', e => {
       const d = s => e.target.closest(s)?.dataset; let x; if (e.target === c || d('[data-shut]')) return c.remove(); if (d('[data-all]')) { I.value = ''; list(); } if (d('[data-mic]')) listen(t => { I.value = t; go(t); });
       if (x = d('[data-h]')) { const h = HELP[x.h]; I.value = h[0]; put([{ t: h[0], say: h[2], b: h[3], go: h[4] }]); } if (d('[data-c]')) toClaude(I.value.trim()); if (d('[data-w]')) { wish('rio', I.value.trim()); }
-      if (x = d('[data-r]')) { c.remove(); const g = res[x.r].go; if (g === 'land') travel(() => app().home()); else if (g === 'shelf') shelf(); else if (g === 'claude') claude(); else if (g === 'hug') hug(); else if (g === 'quiz') ask5(); else { const id = g.slice(5); studio.has(id) ? studio.go(id) : travel(roomOf(id) && open(roomOf(id)) ? place(id) : () => { app().home(); toast('Nothing there yet. It comes when there is something.'); }); } }
+      if (x = d('[data-r]')) { c.remove(); const g = res[x.r].go; if (g === 'land') travel(() => app().home()); else if (g === 'shelf') shelf(); else if (g === 'claude') claude(); else if (g === 'hug') hug(); else if (g === 'quiz') ask5(); else if (g.startsWith('guide:')) studio.guide(g.slice(6)); else { const id = g.slice(5); studio.has(id) ? studio.go(id) : travel(roomOf(id) && open(roomOf(id)) ? place(id) : () => { app().home(); toast('Nothing there yet. It comes when there is something.'); }); } }
     });
     root.append(c); q ? (I.value = q, go(q)) : list(); if (matchMedia('(pointer:fine)').matches) I.focus(); else $('[data-shut]', c).focus({ preventScroll: true });
   }
