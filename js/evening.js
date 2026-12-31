@@ -1,5 +1,5 @@
 // A special evening: the opening, the programme, and the parts. It works when he comes at six and also when he comes at eleven: the parts that are open wait for him.
-import { $, el, esc, store, calm, buzz, chime, toast } from './core.js';
+import { $, el, esc, store, calm, buzz, chime, toast, DATA } from './core.js';
 import { evening, fill, trying, EVENINGS } from './guests.js';
 import { tune } from './enter.js';
 
@@ -20,24 +20,46 @@ function curtain(e) {
   });
 }
 
-/* ---------- the programme ---------- */
+/* ---------- the programme: the big parts, and the little scenes that are open ---------- */
+const sorted = (e, L) => [...L].sort((a, b) => opens(e, a) - opens(e, b));
 async function programme(e) {
-  $('.pop')?.remove(); const L = await parts(e.id), S = seen(e.id), n = L.find(p => open(e, p) && !S.includes(p.id)) || null, p = el(`<div class="pop fnd eve" role="dialog" aria-label="${esc(e.title)}"><button class="ic" type="button" data-x aria-label="Close">✕</button><span class="note">${Date.now() < Date.parse(e.to) || trying() ? 'Tonight, until one' : 'That evening'}</span><h3>${esc(fill(e.title))}</h3><ol>${L.map(q => `<li><button type="button" data-p="${q.id}" ${open(e, q) ? '' : 'disabled'} class="${S.includes(q.id) ? 'sn' : ''} ${q === n ? 'nx' : ''}"><time>${q.at}</time><b>${esc(fill(q.title))}</b><span>${open(e, q) ? esc(fill(q.what)) : `Opens at ${q.at}`}</span></button></li>`).join('')}</ol></div>`);
-  p.onclick = ev => { if (ev.target.closest('[data-x]')) return p.remove(); const b = ev.target.closest('[data-p]'); if (b) { p.remove(); run(e, L, L.findIndex(q => q.id === b.dataset.p)); } }; document.body.append(p);
+  $('.pop')?.remove(); const L = sorted(e, await parts(e.id)), S = seen(e.id), now = Date.now() < Date.parse(e.to) || trying(), big = L.filter(q => !q.small), little = L.filter(q => q.small && open(e, q)), next = L.find(q => q.small && !open(e, q)), night = big.find(q => q.night && open(e, q) && !S.includes(q.id) && !trying()), n = night || big.find(q => open(e, q) && !S.includes(q.id)) || null;
+  const fresh = trying() || night ? null : little.filter(q => !S.includes(q.id) && now).at(-1), row = q => `<li><button type="button" data-p="${q.id}" ${open(e, q) ? '' : 'disabled'} class="${S.includes(q.id) ? 'sn' : ''} ${q === (fresh && !night ? fresh : n) ? 'nx' : ''}"><time>${q.at}</time><b>${esc(fill(q.title))}</b><span>${open(e, q) ? esc(fill(q.what)) : `Opens at ${q.at}`}</span></button></li>`;
+  const p = el(`<div class="pop fnd eve" role="dialog" aria-label="${esc(e.title)}"><button class="ic" type="button" data-x aria-label="Close">✕</button><span class="note">${now ? 'Tonight, until one' : 'That evening'}</span><h3>${esc(fill(e.title))}</h3>${trying() ? `<p class="note">Pictures for midnight: ${DATA.wish.length} found</p>` : ''}${fresh && !night ? `<p class="note">Happening now</p><ol>${row(fresh)}</ol><p class="note">The programme</p>` : ''}<ol>${big.map(row).join('')}</ol><h4>Here and there</h4>${little.length ? `<ol>${little.filter(q => q !== fresh).map(row).join('')}</ol>` : ''}${next ? `<p class="note">Something small happens at ${next.at}.</p>` : ''}<div class="row"><button class="btn g" type="button" data-cards>Postcards</button></div></div>`);
+  p.onclick = ev => { if (ev.target.closest('[data-x]')) return p.remove(); if (ev.target.closest('[data-cards]')) return void import('./postcard.js').then(m => m.album()); const b = ev.target.closest('[data-p]'); if (b) { p.remove(); run(e, L.find(q => q.id === b.dataset.p)); } }; document.body.append(p);
 }
-async function run(e, L, i) {
-  if (busy) return; busy = true; const W = await hooks.walkers(), { perform } = await import('./stage.js'); await hooks.clear();
-  try { const ok = await perform(L[i], { city: hooks.city(), walkers: W, hide: v => document.body.classList.toggle('playing', v) }); if (ok) mark(e.id, L[i].id); busy = false; hooks.home(); if (ok) { const n = L[i + 1]; if (n && open(e, n)) programme(e); else if (n) toast(`The next part opens at ${n.at}`); } } finally { busy = false; }
+async function run(e, q) {
+  if (busy) return; busy = true; document.body.classList.add('evb');
+  try { const W = await hooks.walkers(), { perform } = await import('./stage.js'); await hooks.clear(); const ok = await perform(q, { city: hooks.city(), walkers: W, hide: v => document.body.classList.toggle('playing', v) }); if (ok) mark(e.id, q.id); busy = false; hooks.home(); refresh?.(); if (ok && !q.small) programme(e); else if (ok) toast('There is more in the programme'); } finally { busy = false; document.body.classList.remove('evb'); }
 }
 export const again = async id => { const e = EVENINGS.find(q => q.id === id); programme(e); };
 
+/* ---------- small talk: the ladies walk with somebody, and one hears them ---------- */
+let chatting = false;
+async function chat() {
+  if (chatting || busy || document.hidden || document.body.matches('.st,.ins,.playing')) return; const W = await hooks.walkers(), { CHAT } = await import('./nanny.js'), lab = id => [...document.querySelectorAll('#labels .lab.on')].find(n => n.dataset.id === id), pairs = [];
+  for (const [id, w] of W?.mates || []) if (w && lab('v-' + id)) CHAT.forEach(c => { if (c[0] === id && c[2] === w && lab(w)) pairs.push(c); }); if (!pairs.length) return; chatting = true;
+  const say = (id, t) => { const l = lab(id); if (!l) return; $('.bub', l)?.remove(); const b = el(`<span class="bub">${esc(fill(t))}</span>`); l.append(b); setTimeout(() => b.remove(), 3600); }; const [a, t, b, u] = pairs[Math.floor(Math.random() * pairs.length)]; say('v-' + a, t); setTimeout(() => say(b, u), 2100); setTimeout(() => { chatting = false; }, 6500);
+}
+
 /* ---------- the small sign on the first screen ---------- */
+let refresh = null;
 export function createEvening(h) {
-  hooks = h; let cur = null, sign = null;
+  hooks = h; let cur = null, sign = null, told = null, call = null, called = false;
+  /* what the sign says: the newest thing that is open and not seen yet */
+  refresh = async () => { const e = evening(); if (!e || !sign) return; const S = seen(e.id), L = sorted(e, await parts(e.id)).filter(q => open(e, q)), n = trying() ? null : L.filter(q => !S.includes(q.id)).at(-1), t = $('span', sign); if (!t) return; t.innerHTML = `<small>${n ? 'Happening now' : 'Tonight'}</small>${esc(fill(n ? n.title : e.title))}`; if (n && told && !told.includes(n.id) && !busy && !document.body.matches('.st,.ins,.playing')) toast(`${fill(n.title)}. Tap the sign to go there.`); told = [...(told || []), ...L.map(q => q.id)]; };
   const look = async first => {
-    const e = evening(); if (e?.id === 'rhs') return; if (e?.id === cur && !first) return; cur = e?.id || null; sign?.remove(); sign = null; if (!e) return;
-    sign = el(`<button id="tonight" class="${e.id}" type="button"><i></i><span><small>Tonight</small>${esc(fill(e.title))}</span></button>`); sign.onclick = () => { buzz(10); programme(e); }; document.body.append(sign);
-    const k = `open-${e.id}`; if (trying() || !store.get(k, false)) { if (!trying()) store.set(k, true); const c = curtain(e); await new Promise(r => setTimeout(r, 900)); await hooks.clear(); await c; chime(); programme(e); }
+    const e = evening(); if (e && !e.ready) return; if ((e?.id || null) === cur && !first) return void refresh(); cur = e?.id || null; sign?.remove(); sign = null; told = null; if (!e) return;
+    sign = el(`<div id="tonight" class="${e.id}"><button type="button" data-go><i></i><span><small>Tonight</small>${esc(fill(e.title))}</span></button><button type="button" class="cam" data-cam aria-label="Take a postcard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"/></svg></button></div>`); sign.onclick = ev => { buzz(10); if (ev.target.closest('[data-cam]')) import('./postcard.js').then(m => m.take(hooks.city(), 'An evening in WondeRioLand')); else programme(e); }; document.body.append(sign); refresh();
+    const k = `open-${e.id}-${e.from.slice(0, 10)}`; if (trying() || !store.get(k, false)) { if (!trying()) store.set(k, true); const c = curtain(e); await new Promise(r => setTimeout(r, 900)); await hooks.clear(); await c; chime(); if (toGo() > 0 && toGo() < 9e4 && !trying()) return; programme(e); }
   };
+  /* midnight does not wait: one minute before, a call comes, wherever he is in the app. In the open land it begins by itself */
+  const NIGHT = Date.parse('2027-01-01T00:00:00+02:00'), toGo = () => NIGHT - Date.now(), go = async () => { call?.remove(); call = null; called = true; const e = evening(); if (!e || e.id !== 'nanny') return; if (busy) { $('.play [data-out]')?.click(); await new Promise(r => setTimeout(r, 700)); } $('#opening')?.remove(); run(e, (await parts(e.id)).find(q => q.night)); };
+  setInterval(() => {
+    const e = evening(), t = toGo(); if (e?.id !== 'nanny' || trying() || document.hidden || called) return; if (t > 6e4 || t < -3e5 || seen(e.id).includes('wishes')) { call?.remove(); call = null; return; } if ($('.play .cnt,.play .film')) { called = true; return; }
+    if (!call) { call = el('<button id="midcall" type="button"><b></b><span>Everybody is waiting. Come and count with us.</span></button>'); call.onclick = () => { buzz(20); go(); }; document.body.append(call); chime(); } $('b', call).textContent = t > 0 ? `${Math.ceil(t / 1000)} seconds to midnight` : 'Happy New Year';
+    if (t < 4e4 && t > 0 && !busy && !document.body.matches('.st,.ins') && !$('.win:not(.min)') && !$('#opening') && !$('#backstage')) go();
+  }, 1000);
+  setInterval(() => { if (cur) chat(); }, 5000);
   addEventListener('evening', () => { cur = null; look(true); }); setInterval(() => { if (!document.hidden && !busy) look(); }, 20000); look(true); return { look };
 }

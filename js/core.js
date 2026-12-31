@@ -89,7 +89,7 @@ export async function refresh() {
   return true;
 }
 /* The two characters (album "duo") and the pop culture pictures (album "pop") come from the private folder too. */
-function sortPals() { DATA.photos.forEach(p => { if (p.album === 'paris') p.album = 'rio'; }); /* the two cats share one shelf */ DATA.wish = DATA.photos.filter(p => p.album === 'duo' && /^\s*2027\s*$/.test(p.folder || '')).sort((x, y) => String(x.file).localeCompare(String(y.file))); /* kept for midnight, shown nowhere else */ DATA.pals = DATA.photos.filter(p => p.album === 'duo' && !DATA.wish.includes(p)); DATA.pop = DATA.photos.filter(p => p.album === 'pop'); DATA.comic = bind(DATA.photos.filter(p => p.album === 'comic')); DATA.photos = DATA.photos.filter(p => p.album === 'us' || p.album === 'rio'); matchPop(); }
+function sortPals() { DATA.photos.forEach(p => { if (p.album === 'paris') p.album = 'rio'; }); /* the two cats share one shelf */ DATA.wish = DATA.photos.filter(p => p.album === 'duo' && /^\s*2027\s*$/.test(p.folder || '')).sort((x, y) => String(x.file).localeCompare(String(y.file), 'en', { numeric: true })); /* kept for midnight, shown nowhere else */ DATA.pals = DATA.photos.filter(p => p.album === 'duo' && !DATA.wish.includes(p)); DATA.pop = DATA.photos.filter(p => p.album === 'pop'); DATA.comic = bind(DATA.photos.filter(p => p.album === 'comic')); DATA.photos = DATA.photos.filter(p => p.album === 'us' || p.album === 'rio'); matchPop(); }
 /* The comic: one folder is one part, and the file names put the pages in order. A PDF stands here as its cover until he opens it. */
 function bind(pages) {
   const by = (a, b) => String(a).localeCompare(String(b), undefined, { numeric: true });

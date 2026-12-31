@@ -316,6 +316,8 @@ export function createCity(canvas, { onTap, onLabels, onDoors, onTravel, calm = 
     night: () => U.uNight.value, who, ctx: { mk, mat, scene, deck, along, WAY, noMirror, clear, roomy, free, pets, doors, cam, calm, spots: SPOTS, U }, pets, clear, /* a finger that starts on a name can still travel; a short touch opens the name */ grab(e, w) { down(e); word = w; },
     follow(id) { where = null; idle = 0; fol = id; const c = who(id), big = c.r > 4, near = c.r < .8, v = near && bestView(c, c.mid ? c.face + .25 : c.g.rotation.y + .4, 11 * Math.min(fit, 1.55)); place({ x: c.g.position.x, y: c.g.position.y + (c.tall ? c.tall * .55 : c.r * 1.8), z: c.g.position.z, az: big ? S.az : near ? v[0] : c.g.rotation.y + .7, pol: big ? 1.3 : near ? v[1] : 1.2, d: big ? 150 : near ? 11 : 24 + c.r * 11 }); }, following: () => fol,
     /* the camera of a scene */
+    /* the picture as it is now, for a postcard: f gets the canvas right after the drawing */
+    snap(f) { draw(); f(canvas); },
     haze(v) { pOut.uniforms.uBl.value = v; }, shot(o) { fol = null; where = null; roam = true; idle = 0; place({ pol: 1.36, ...o }); }, sparkle(x, y, z) { bst.p = [x, y, z]; if (!calm) { bst.t = 0; burst.visible = true; } },
     rioHome(v) { if (v && fol === 'rio') { fol = null; roam = true; } pets.home(v, G.x, G.z); },
     rio: () => ({ act: pets.doing(), play: pets.play, tap: pets.tap }), paris: () => pets.walks(),

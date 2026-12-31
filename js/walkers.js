@@ -59,10 +59,25 @@ export function createWalkers({ mat, scene, deck, along, WAY, noMirror, clear, p
       return { ...p, ry: p.dir + (back ? Math.PI : 0), amp: 1, k };
     };
   }
+  /* on their evening the visitors are never alone: every two and a half minutes each of them joins somebody else and walks along: Rio, Bubu, Dudu, or the one who is out for a walk */
+  const MATES = ['rio', 'bubu', 'dudu', 'w', ''], SLOT = 150;
+  function company(id, door, i) {
+    const alone = stroll(id, door, 90 + i * 170); let s = null;
+    return a => {
+      const n = Math.floor(a / SLOT) + i, t = a % SLOT, who = MATES[n % 5], m = who === 'w' ? out?.c : pets[who], p = m?.g.position, ok = m && m.k > .5 && m.g.visible && Math.abs(p.y - deck(p.x, p.z)) < .5, mode = ok ? who : '';
+      if (!s || s.n !== n || s.mode !== mode) s = { n, mode, t: a, x: null, a0: 0 }; const k = sm(0, 1.3, a - s.t) * sm(0, 1.3, SLOT - t); s.with = ok && k > .8 ? who === 'w' ? out.c.id : who : ''; mates.set(id, s.with);
+      if (!ok) { const o = alone(a); return o && { ...o, k: (o.k ?? 1) * k }; }
+      const D = 1.15 + (m.r || .5), ry = m.g.rotation.y; let gx, gz, found = false; for (const q of [s.a0, 0, 1, 2, 3, 4]) { const b = ry + [1.5, -1.5, 2.3, -2.3, 3.1][q]; gx = p.x + Math.sin(b) * D; gz = p.z + Math.cos(b) * D; if (clear(gx, gz, .4)) { s.a0 = q; found = true; break; } } if (!found) { gx = p.x; gz = p.z + D; }
+      if (s.x == null) { s.x = gx; s.z = gz; s.at = a; } const dx = gx - s.x, dz = gz - s.z, d = Math.hypot(dx, dz), dt = Math.min(.2, Math.max(0, a - s.at)); s.at = a; if (d > 7) { s.t = a; s.x = gx; s.z = gz; return { x: gx, z: gz, y: 0, ry: 0, amp: 0, k: 0 }; }
+      s.go = d > (s.go ? .12 : .6); if (s.go) { const q = Math.min(1, Math.min(2.4, .5 + d * 1.6) * dt / Math.max(d, .01)); s.x += dx * q; s.z += dz * q; } const L = STOP[id], e = a % 11;
+      return { x: s.x, z: s.z, y: 0, ry: s.go ? Math.atan2(dx, dz) : Math.atan2(p.x - s.x, p.z - s.z), amp: s.go ? 1 : 0, pose: !s.go && e > 5 && e < 9 ? L[Math.floor(a / 11) % L.length] : 'rest', k };
+    };
+  }
+  const mates = new Map();
   /* visitors, and those who stayed after an evening: they walk all day */
   function guests() {
-    const L = visitors(), want = new Set(L.map(([id]) => 'v-' + id)); for (const id of [...list.keys()]) if (id[0] === 'v' && !want.has(id)) list.get(id).gone();
-    L.forEach(([id, door], i) => { if (list.has('v-' + id)) return; const c = person({ id: 'v-' + id, make: VISIT[id], name: () => nameFor(id), plan: stroll(id, door, 90 + i * 170), r: id === 'mother' ? .52 : .44, sp: id === 'nanny' ? 7.5 : 6, rank: 2.4 - i * .1 }); c.words = { note: evening()?.id === 'nanny' ? 'On vacation' : id === 'nanny' ? 'Here for a visit' : 'Lives here now', say: TALK[id].say.map(fill), acts: [...TALK[id].acts], who: id }; });
+    const L = visitors(), eve = evening()?.id || '', want = new Set(L.map(([id]) => 'v-' + id)); if (eve !== guests.eve) { guests.eve = eve; for (const id of [...list.keys()]) if (id[0] === 'v') list.get(id).gone(); mates.clear(); } for (const id of [...list.keys()]) if (id[0] === 'v' && !want.has(id)) list.get(id).gone();
+    L.forEach(([id, door], i) => { if (list.has('v-' + id)) return; const c = person({ id: 'v-' + id, make: VISIT[id], name: () => nameFor(id), plan: eve ? company(id, door, i) : stroll(id, door, 90 + i * 170), r: id === 'mother' ? .52 : .44, sp: id === 'nanny' ? 7.5 : 6, rank: 2.4 - i * .1 }); c.words = { note: evening()?.id === 'nanny' ? 'On vacation' : id === 'nanny' ? 'Here for a visit' : 'Lives here now', say: TALK[id].say.map(fill), acts: [...TALK[id].acts], who: id }; });
   }
   let out = null;
   function check() {
@@ -77,5 +92,5 @@ export function createWalkers({ mat, scene, deck, along, WAY, noMirror, clear, p
     glasshouse: { say: ['Poor, unfortunate feet. Where do you people keep the water?', 'Yes, on land. For ten minutes. Do not tell the fish.', 'Everybody stares. I would stare too.', 'My little darlings needed a walk. All eight of them.'], acts: [['Say hello', 'wave'], ['Make her laugh', 'laugh']] },
     workshop: { say: ['It’s time! For what? For Christmas, dahling. It is always time.', 'It is a walk, dahling, not exercise. I do not do stairs.', 'I hum quietly outside. The windows asked me to.', 'Is it Christmas yet out here? It should be.'], acts: [['Ask for a note', 'sing'], ['A kiss', 'kiss']] },
   }, words = p => ({ say: WORDS[p].say, acts: [...WORDS[p].acts] });
-  return { words, person, at, beside, lane, nearest, check, list, WAY, quiet: v => { silent = v; }, walker: () => out?.c, drop: id => list.get(id)?.gone() };
+  return { mates, words, person, at, beside, lane, nearest, check, list, WAY, quiet: v => { silent = v; }, walker: () => out?.c, drop: id => list.get(id)?.gone() };
 }
