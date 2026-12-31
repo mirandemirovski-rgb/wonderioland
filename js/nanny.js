@@ -2,7 +2,7 @@
 // A line: [who, words, pose, more]. who 'all' = the storyteller. more: { put: {id: [x, z, turn, pose]}, near: 'id', fx, ask: [[answer, lines]] }.
 // x runs to the right, z comes toward the camera, turn 0 looks at the camera. Paris is never told anything.
 export const PARTS = [
-  { id: 'suitcases', at: '20:00', near: [62, 14], title: 'Eleven suitcases', what: 'They arrive. The land is not ready.', bags: true,
+  { id: 'suitcases', at: '21:00', near: [62, 14], title: 'Eleven suitcases', what: 'They arrive. The land is not ready.', bags: true,
     cast: { nanny: [0, 0, 0, 'hips'], mother: [1.6, -.3, -.2], grandma: [3, 0, -.3], bubu: [-1.7, .1, .5], dudu: [-3.1, 0, .6], rio: [.85, 1.3, -.1, 'sit'] }, paris: [-6, 6, -1.7],
     lines: [
       ['nanny', 'Hello-o-o! We are here! Nobody move. Except you two. You move the suitcases.', 'drama'],
@@ -21,7 +21,7 @@ export const PARTS = [
       ['nanny', 'This place is stunning. It only needs a little something. What do you say?', 'hips', { ask: [['More glitter', [['nanny', 'Finally, a man with an education.', 'kiss', { fx: 'sparkle' }]]], ['More leopard', [['nanny', 'I could kiss you. Ma, hold me back.', 'drama', { fx: 'sparkle' }], ['mother', 'I can’t. I am holding a sandwich.', 'eat']]]] }],
       ['nanny', 'Oh, {boss}, if you could see this! He is home alone with the children. I left him a note: “The warm box is the oven.”', 'phone'],
     ] },
-  { id: 'crime', at: '20:45', near: 'bakery', title: 'The empty plate', what: 'Twelve cakes are gone. Somebody is accused.',
+  { id: 'crime', at: '21:35', near: 'bakery', title: 'The empty plate', what: 'Twelve cakes are gone. Somebody is accused.',
     cast: { mouse: [-2.9, 0, .5, 'shrug'], dudu: [-1.6, .2, .4], rio: [-.6, 1.1, .3, 'sit'], nanny: [.3, -.3, 0], mother: [1.9, 0, -.3], grandma: [3.2, .1, -.4], bubu: [-4.2, .3, .6] }, paris: [6, -6, 1.7],
     lines: [
       ['mouse', 'I turned round for one minute. One! There were twelve cakes on that plate.', 'shrug'],
@@ -38,7 +38,7 @@ export const PARTS = [
         ['It was Paris', [['all', 'Paris walks past. He did not know that there was a crime. He still does not.', '', { near: 'paris' }], ['nanny', 'That one? He would not even get up for it.', 'shrug']]]] }],
       ['nanny', 'We need a detective. I have seen every show, twice. I have the coat, the hat and the nails.', 'drama'],
     ] },
-  { id: 'crumbs', at: '21:30', near: 'glasshouse', title: 'Follow the crumbs', what: 'Three clues, one handbag.', crumbs: true,
+  { id: 'crumbs', at: '22:10', near: 'glasshouse', title: 'Follow the crumbs', what: 'Three clues, one handbag.', crumbs: true,
     cast: { nanny: [-.4, 0, 0, 'hips'], bubu: [-1.9, .3, .4], dudu: [-3.2, .2, .5], rio: [.7, 1.2, 0, 'stand'], mother: [2.2, -.2, -.4], grandma: [3.6, .1, -.5] }, paris: [-7, 7, -1.9],
     lines: [
       ['nanny', 'Nobody touch anything. Clue number one. What do you see?', 'point', { ask: [['Crumbs', [['nanny', 'Crumbs! They go from the bakery to right here. In high heels.', 'drama']]], ['A very nice coat', [['nanny', 'Thank you. It was on sale. But look down. Crumbs!', 'kiss']]]] }],
@@ -55,7 +55,7 @@ export const PARTS = [
       ['mother', 'Sorry, darling. Next time I will say it was the neighbour.', 'kiss'],
       ['all', 'Rio is a free cat. He accepts the apology. He keeps the chicken.', '', { near: 'rio' }],
     ] },
-  { id: 'husband', at: '22:15', near: [2, 26], title: 'The new husband', what: '{grandma} finds the love of her life. Again.',
+  { id: 'husband', at: '22:45', near: [2, 26], title: 'The new husband', what: '{grandma} finds the love of her life. Again.',
     cast: { grandma: [.3, .1, -.5, 'wave'], dudu: [-1.0, .1, .5], bubu: [-2.6, .2, .6], nanny: [1.9, -.2, -.3], mother: [3.4, 0, -.4], rio: [-.3, 1.5, 0, 'sit'] }, paris: [6, -7, 1.8],
     lines: [
       ['grandma', 'There you are! I looked for you all day. Come, we are late for our wedding.', 'give'],
@@ -71,7 +71,7 @@ export const PARTS = [
       ['grandma', 'I knew it the whole time. I only wanted to see who was awake.', 'kiss'],
       ['nanny', 'I am not crying. It is the mascara. It is very moved.', 'drama'],
     ] },
-  { id: 'midnight', at: '23:15', near: [-26, 78], title: 'Before midnight', what: 'One suitcase leaves. Ten stay.', bags: true,
+  { id: 'midnight', at: '23:20', near: [-26, 78], title: 'Before midnight', what: 'One suitcase leaves. Ten stay.', bags: true,
     cast: { nanny: [0, .1, 0, 'hips'], bubu: [-1.5, .1, .4], dudu: [-2.75, 0, .5], mother: [1.7, -.1, -.3], grandma: [3.1, .1, -.4], rio: [-.9, 1.1, .15, 'sit', .52] }, paris: [-3.75, 1.35, 1.25, 'sleep'],
     lines: [
       ['nanny', 'Darlings, I have to go back. {boss} called. He can’t find the children. They are in their beds. He did not look there.', 'phone'],
@@ -104,23 +104,23 @@ export const PARTS = [
       ['nanny', 'Happy New Year to the two of you. And to the hairy one, and to the other hairy one.', 'kiss', { party: true, card: 'All of us, 2027' }],
     ] },
   /* ---------- little scenes, here and there ---------- */
-  { id: 'job', small: true, at: '20:20', near: 'posthall', title: 'The interview', what: '{nanny} rings a bell. She only wanted to sell lipstick.', cast: { nanny: [.9, 0, -.35, 'hips'], dudu: [-1, .1, .4], rio: [-.1, 1.15, 0, 'sit'] },
+  { id: 'job', small: true, at: '21:15', near: 'posthall', title: 'The interview', what: '{nanny} rings a bell. She only wanted to sell lipstick.', cast: { nanny: [.9, 0, -.35, 'hips'], dudu: [-1, .1, .4], rio: [-.1, 1.15, 0, 'sit'] },
     lines: [['nanny', 'Good evening! Lipstick? Powder? A blusher called “I just ran from my wedding”?', 'give'], ['dudu', 'We are looking for somebody to look after Rio.', 'stand'], ['nanny', 'What a coincidence! That was my second question.', 'drama'], ['dudu', 'Do you have experience with cats?', 'open'], ['nanny', 'I grew up with {mother}. She also sleeps all day, except when a fridge opens.', 'laugh'], ['all', 'Rio puts one paw on her shoe. In his language, this is a contract.', '', { near: 'rio', fx: 'sparkle', card: 'Hired by the cat' }], ['nanny', 'He loves me. Or he loves the shoe. I also love the shoe. We will be fine.', 'kiss']] },
-  { id: 'spray', small: true, at: '20:35', near: 'workshop', title: 'The big hair problem', what: 'One can of hairspray. Two queens of volume.', cast: { nanny: [-1, 0, .4, 'hips'], singer: [1.05, 0, -.4], rio: [0, 1.2, 0, 'sit'] },
+  { id: 'spray', small: true, at: '21:25', near: 'workshop', title: 'The big hair problem', what: 'One can of hairspray. Two queens of volume.', cast: { nanny: [-1, 0, .4, 'hips'], singer: [1.05, 0, -.4], rio: [0, 1.2, 0, 'sit'] },
     lines: [['nanny', 'Dahling, I love the hair. How long does it take you?', 'point'], ['singer', 'I do not count hours, dahling. Hours count me.', 'kiss'], ['nanny', 'There is one can left. We share it like adults. You hold it, I spray.', 'scold'], ['singer', 'I do not need it. I hold my hair up with one note.', 'sing'], ['all', 'She sings the note. The snow stops falling, to listen.', '', { near: 'singer', fx: 'sparkle', card: 'The note and the hair' }], ['nanny', 'Teach me that. It would save me four hundred a month.', 'drama'], ['all', 'Rio got some of the spray. He now has a hairstyle. He is unbearable.', '', { near: 'rio' }]] },
-  { id: 'match', small: true, at: '21:05', near: 'works', title: '{mother} finds a match', what: 'Nobody is safe. Not even the witch.', cast: { mother: [-1.05, 0, .4], witch: [1, 0, -.4], bubu: [2.4, .2, -.6] },
+  { id: 'match', small: true, at: '21:45', near: 'works', title: '{mother} finds a match', what: 'Nobody is safe. Not even the witch.', cast: { mother: [-1.05, 0, .4], witch: [1, 0, -.4], bubu: [2.4, .2, -.6] },
     lines: [['mother', 'Such cheekbones! And single? What is wrong with the men?', 'scold'], ['witch', 'I turned the last one into a llama.', 'laugh'], ['mother', 'A llama. Does he have a job?', 'eat'], ['bubu', 'He carries things up a mountain.', 'stand'], ['mother', 'So he is in transport! Healthy, outdoors, natural wool. Call him.', 'drama', { card: 'A very good match' }], ['witch', 'Why do I even talk to people?', 'point'], ['mother', 'Because you are lonely, darling. Have some cake. You are a coat hanger with eyelashes.', 'give']] },
-  { id: 'cards', small: true, at: '21:20', near: 'bakery', title: '{grandma} plays cards', what: 'She does not know the rules. She is winning.', cast: { grandma: [-.95, 0, .35], mouse: [1, 0, -.4], rio: [.05, 1.15, 0, 'sit'] },
+  { id: 'cards', small: true, at: '22:00', near: 'bakery', title: '{grandma} plays cards', what: 'She does not know the rules. She is winning.', cast: { grandma: [-.95, 0, .35], mouse: [1, 0, -.4], rio: [.05, 1.15, 0, 'sit'] },
     lines: [['grandma', 'I put down three queens and a biscuit.', 'give'], ['mouse', 'You can’t play a biscuit!', 'shrug'], ['grandma', 'In Monte Carlo everybody played biscuits.', 'wave'], ['all', 'Rio puts his paw on the biscuit. Then he puts himself on all the other cards.', '', { near: 'rio' }], ['mouse', 'Now what?', 'shrug'], ['grandma', 'Now the house wins. The cat is the house. I know this game.', 'laugh', { fx: 'sparkle', card: 'The house always wins' }]] },
-  { id: 'dance', small: true, at: '21:50', near: 'circus', title: 'The dance-off', what: 'Heels against heels.', cast: { nanny: [-1.1, 0, .35, 'hips'], dancer: [1.1, 0, -.35], dudu: [2.5, .3, -.5], rio: [0, 1.25, 0, 'sit'] },
+  { id: 'dance', small: true, at: '22:20', near: 'circus', title: 'The dance-off', what: 'Heels against heels.', cast: { nanny: [-1.1, 0, .35, 'hips'], dancer: [1.1, 0, -.35], dudu: [2.5, .3, -.5], rio: [0, 1.25, 0, 'sit'] },
     lines: [['dancer', 'Show me what you have.', 'point'], ['nanny', 'I have a bad knee and a wonderful blouse. Watch this.', 'hips'], ['all', 'She does something between a tango and a search for her keys.', '', { near: 'nanny', party: true }], ['dancer', 'I have danced for forty years. I have never seen that.', 'side'], ['nanny', 'Thank you!', 'kiss'], ['dancer', 'It was not… Do it again. Slower. I want to steal it.', 'point'], ['all', 'Dudu joins in. Then Rio, who only wanted to cross the floor.', '', { party: true, fx: 'sparkle', card: 'The dance-off' }]] },
-  { id: 'plastic', small: true, at: '22:05', near: [18, 17], title: 'The plastic cover', what: '{mother} protects the furniture. All of it.', cast: { mother: [.95, 0, -.35], bubu: [-1.05, .1, .4], dudu: [-2.35, 0, .5], rio: [0, 1.2, 0, 'sit'] },
+  { id: 'plastic', small: true, at: '22:35', near: [18, 17], title: 'The plastic cover', what: '{mother} protects the furniture. All of it.', cast: { mother: [.95, 0, -.35], bubu: [-1.05, .1, .4], dudu: [-2.35, 0, .5], rio: [0, 1.2, 0, 'sit'] },
     lines: [['mother', 'Such a lovely sofa, outside, with no plastic on it! Do you live like animals?', 'scold'], ['bubu', 'We are animals.', 'open'], ['mother', 'That is no excuse. I have covers for the sofa, the lamp and the small one with the tail.', 'give'], ['all', 'She looks at Rio. Rio looks at the plastic. Plastic makes noise. Rio loves noise.', '', { near: 'rio' }], ['dudu', 'He is inside it.', 'stand'], ['mother', 'You see? Now he will stay fresh until spring.', 'laugh', { card: 'Fresh until spring' }], ['all', 'He was out again in four seconds. He kept the bag.', '', { near: 'rio' }]] },
-  { id: 'deal', small: true, at: '22:35', near: 'glasshouse', title: 'Forty percent', what: 'The sea witch has a contract. {nanny} has a coupon.', cast: { nanny: [-1.25, 0, .4, 'hips'], sea: [1.3, -.2, -.4], rio: [-.1, 1.3, .1, 'sit'] },
+  { id: 'deal', small: true, at: '22:55', near: 'glasshouse', title: 'Forty percent', what: 'The sea witch has a contract. {nanny} has a coupon.', cast: { nanny: [-1.25, 0, .4, 'hips'], sea: [1.3, -.2, -.4], rio: [-.1, 1.3, .1, 'sit'] },
     lines: [['sea', 'Sign here, my sweet. You get beautiful legs. I get your voice.', 'take'], ['nanny', 'I have the legs. And my voice? Honey, people have offered me money to give it away.', 'laugh'], ['sea', 'Is it really so special?', 'laugh'], ['nanny', 'HELLO-O-O!', 'drama', { fx: 'sparkle' }], ['all', 'Three windows ring. A fish faints. Rio puts his ears down, with respect.', '', { near: 'rio' }], ['sea', 'Keep it. Please. Take the shell too.', 'take'], ['nanny', 'Is it gold? And it was full price? Now it is on sale! Oh, I love the sea!', 'kiss', { card: 'Never pay full price' }]] },
-  { id: 'secret', small: true, at: '22:55', near: 'lamphall', title: 'A secret', what: '{nanny} knows something. Not for long.', cast: { nanny: [0, 0, 0, 'hips'], bubu: [-1.35, .1, .4], mother: [1.4, 0, -.4], grandma: [2.6, .1, -.5] },
+  { id: 'secret', small: true, at: '23:05', near: 'lamphall', title: 'A secret', what: '{nanny} knows something. Not for long.', cast: { nanny: [0, 0, 0, 'hips'], bubu: [-1.35, .1, .4], mother: [1.4, 0, -.4], grandma: [2.6, .1, -.5] },
     lines: [['nanny', 'I know something, and I am taking it to my grave.', 'drama'], ['bubu', 'That is good of you.', 'stand'], ['nanny', 'Dudu is planning something for midnight.', 'phone'], ['bubu', 'You kept it for four seconds.', 'open'], ['nanny', 'That is my record! Ma, did you hear? Four seconds!', 'laugh'], ['mother', 'I told the baker one hour ago.', 'eat'], ['grandma', 'What is a midnight?', 'shrug'], ['nanny', 'You see? With her it is safe.', 'point', { card: 'The secret is out' }]] },
-  { id: 'coat', small: true, at: '23:35', near: [-14, 40], title: 'Rio gets ready', what: 'Somebody needs an outfit for midnight.', cast: { nanny: [1, 0, -.35, 'hips'], dudu: [-1.05, .1, .4], rio: [0, 1.1, 0, 'sit'], grandma: [2.3, .1, -.5] }, paris: [-4.5, 5, -1.7],
+  { id: 'coat', small: true, at: '23:40', near: [-14, 40], title: 'Rio gets ready', what: 'Somebody needs an outfit for midnight.', cast: { nanny: [1, 0, -.35, 'hips'], dudu: [-1.05, .1, .4], rio: [0, 1.1, 0, 'sit'], grandma: [2.3, .1, -.5] }, paris: [-4.5, 5, -1.7],
     lines: [['nanny', 'Everybody dresses up for midnight. What does the cat wear?', 'point'], ['dudu', 'He is already orange and white.', 'open'], ['nanny', 'You are right. You cannot improve that. I am a professional, and I step back.', 'bow'], ['grandma', 'Give him my pearls.', 'give'], ['all', 'Rio wears the pearls for one minute. He is the most elegant person on the island.', '', { near: 'rio', fx: 'sparkle', card: 'The most elegant one' }], ['all', 'Paris walks past in black. He is always dressed for the evening.', '', { near: 'paris' }]] },
   { id: 'snack', small: true, at: '00:20', near: 'bakery', title: 'The first snack of the year', what: 'It is twenty past midnight. The bakery has a light on.', cast: { mother: [-1, 0, .35], mouse: [1.05, 0, -.4], rio: [.05, 1.15, 0, 'sit'], bubu: [2.4, .2, -.5] },
     lines: [['mother', 'I made a promise for the new year. Less cake.', 'scold'], ['mouse', 'You are holding a cake.', 'shrug'], ['mother', 'This one is from last year. It does not count.', 'eat'], ['bubu', 'That is very good law.', 'open'], ['all', 'Rio has a promise too. He promised nothing. He has already kept it.', '', { near: 'rio', card: 'Last year’s cake' }], ['mouse', 'Then everybody gets one. The oven does not know what year it is.', 'give', { fx: 'sparkle' }]] },
