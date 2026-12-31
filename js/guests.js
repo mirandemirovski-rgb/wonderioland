@@ -4,8 +4,8 @@ import { DATA } from './core.js';
 
 /* the special evenings. from and to are written with the hour of Athens in winter (+02:00) */
 export const EVENINGS = [
-  { id: 'nanny', ready: true, from: '2027-01-03T18:00:00+02:00', to: '2027-01-04T00:00:00+02:00', title: 'Three ladies on vacation', hint: 'Three ladies from far away are here until midnight. They brought eleven suitcases and a sandwich.' },
-  { id: 'rhs', from: '2026-12-31T20:00:00+02:00', to: '2027-01-01T01:00:00+02:00', title: 'RHS', hint: 'Something is wrong with the lights tonight. Rio says it is not him.' },
+  { id: 'nanny', ready: true, from: '2026-12-31T20:00:00+02:00', to: '2027-01-01T01:00:00+02:00', title: 'Three ladies on vacation', hint: 'Three ladies from far away are here until one. They brought eleven suitcases and a sandwich.' },
+  { id: 'rhs', from: '2027-01-03T18:00:00+02:00', to: '2027-01-04T00:00:00+02:00', title: 'RHS', hint: 'Something is wrong with the lights tonight. Rio says it is not him.' },
 ];
 let rehearse = null;                                                         // an evening tried from Backstage, only on this device, only until the page closes
 export const tryEvening = id => { rehearse = id || null; dispatchEvent(new CustomEvent('evening')); };
@@ -23,7 +23,7 @@ const NANNY_OVER = EVENINGS.find(e => e.id === 'nanny').to;
 export const PEOPLE = [
   { id: 'mother', near: 'bakery', evening: 'nanny', from: NANNY_OVER },
   { id: 'grandma', near: 'glasshouse', evening: 'nanny', from: NANNY_OVER },
-  { id: 'nanny', near: 'posthall', evening: 'nanny', visits: { from: '2027-01-05T00:00:00+02:00', every: 3, hours: [17, 22] } },
+  { id: 'nanny', near: 'posthall', evening: 'nanny', visits: { from: '2027-01-02T00:00:00+02:00', every: 3, hours: [17, 22] } },
 ];
 /* who is in the land now: [id, door] */
 export function visitors(now = Date.now()) {

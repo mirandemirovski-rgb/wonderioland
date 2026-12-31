@@ -2,12 +2,12 @@
 // A line: [who, words, pose, more]. who 'all' = the storyteller. more: { put: {id: [x, z, turn, pose]}, near: 'id', fx, ask: [[answer, lines]] }.
 // x runs to the right, z comes toward the camera, turn 0 looks at the camera. Paris is never told anything.
 export const PARTS = [
-  { id: 'suitcases', at: '18:00', near: [62, 14], title: 'Eleven suitcases', what: 'They arrive. The land is not ready.', bags: true,
+  { id: 'suitcases', at: '20:00', near: [62, 14], title: 'Eleven suitcases', what: 'They arrive. The land is not ready.', bags: true,
     cast: { nanny: [0, 0, 0, 'hips'], mother: [1.6, -.3, -.2], grandma: [3, 0, -.3], bubu: [-1.7, .1, .5], dudu: [-3.1, 0, .6], rio: [.85, 1.3, -.1, 'sit'] }, paris: [-6, 6, -1.7],
     lines: [
       ['nanny', 'Hello-o-o! We are here! Nobody move. Except you two. You move the suitcases.', 'drama'],
       ['bubu', 'How long are you staying?', 'wave'],
-      ['nanny', 'Until midnight.', 'hips'],
+      ['nanny', 'Until one in the morning.', 'hips'],
       ['dudu', 'With eleven suitcases?', 'stand'],
       ['nanny', 'One is shoes. The other ten are also shoes.', 'shrug'],
       ['mother', 'I travel light. One coat, one handbag, and a small lunch for the road.', 'eat'],
@@ -21,7 +21,7 @@ export const PARTS = [
       ['nanny', 'This place is stunning. It only needs a little something. What do you say?', 'hips', { ask: [['More glitter', [['nanny', 'Finally, a man with an education.', 'kiss', { fx: 'sparkle' }]]], ['More leopard', [['nanny', 'I could kiss you. Ma, hold me back.', 'drama', { fx: 'sparkle' }], ['mother', 'I can’t. I am holding a sandwich.', 'eat']]]] }],
       ['nanny', 'Oh, {boss}, if you could see this! He is home alone with the children. I left him a note: “The warm box is the oven.”', 'phone'],
     ] },
-  { id: 'crime', at: '19:00', near: 'bakery', title: 'The empty plate', what: 'Twelve cakes are gone. Somebody is accused.',
+  { id: 'crime', at: '20:45', near: 'bakery', title: 'The empty plate', what: 'Twelve cakes are gone. Somebody is accused.',
     cast: { mouse: [-2.9, 0, .5, 'shrug'], dudu: [-1.6, .2, .4], rio: [-.6, 1.1, .3, 'sit'], nanny: [.3, -.3, 0], mother: [1.9, 0, -.3], grandma: [3.2, .1, -.4], bubu: [-4.2, .3, .6] }, paris: [6, -6, 1.7],
     lines: [
       ['mouse', 'I turned round for one minute. One! There were twelve cakes on that plate.', 'shrug'],
@@ -38,7 +38,7 @@ export const PARTS = [
         ['It was Paris', [['all', 'Paris walks past. He did not know that there was a crime. He still does not.', '', { near: 'paris' }], ['nanny', 'That one? He would not even get up for it.', 'shrug']]]] }],
       ['nanny', 'We need a detective. I have seen every show, twice. I have the coat, the hat and the nails.', 'drama'],
     ] },
-  { id: 'crumbs', at: '20:00', near: 'glasshouse', title: 'Follow the crumbs', what: 'Three clues, one handbag.', crumbs: true,
+  { id: 'crumbs', at: '21:30', near: 'glasshouse', title: 'Follow the crumbs', what: 'Three clues, one handbag.', crumbs: true,
     cast: { nanny: [-.4, 0, 0, 'hips'], bubu: [-1.9, .3, .4], dudu: [-3.2, .2, .5], rio: [.7, 1.2, 0, 'stand'], mother: [2.2, -.2, -.4], grandma: [3.6, .1, -.5] }, paris: [-7, 7, -1.9],
     lines: [
       ['nanny', 'Nobody touch anything. Clue number one. What do you see?', 'point', { ask: [['Crumbs', [['nanny', 'Crumbs! They go from the bakery to right here. In high heels.', 'drama']]], ['A very nice coat', [['nanny', 'Thank you. It was on sale. But look down. Crumbs!', 'kiss']]]] }],
@@ -55,7 +55,7 @@ export const PARTS = [
       ['mother', 'Sorry, darling. Next time I will say it was the neighbour.', 'kiss'],
       ['all', 'Rio is a free cat. He accepts the apology. He keeps the chicken.', '', { near: 'rio' }],
     ] },
-  { id: 'husband', at: '21:00', near: [2, 26], title: 'The new husband', what: '{grandma} finds the love of her life. Again.',
+  { id: 'husband', at: '22:15', near: [2, 26], title: 'The new husband', what: '{grandma} finds the love of her life. Again.',
     cast: { grandma: [.3, .1, -.5, 'wave'], dudu: [-1.0, .1, .5], bubu: [-2.6, .2, .6], nanny: [1.9, -.2, -.3], mother: [3.4, 0, -.4], rio: [-.3, 1.5, 0, 'sit'] }, paris: [6, -7, 1.8],
     lines: [
       ['grandma', 'There you are! I looked for you all day. Come, we are late for our wedding.', 'give'],
@@ -71,7 +71,7 @@ export const PARTS = [
       ['grandma', 'I knew it the whole time. I only wanted to see who was awake.', 'kiss'],
       ['nanny', 'I am not crying. It is the mascara. It is very moved.', 'drama'],
     ] },
-  { id: 'midnight', at: '22:30', near: [-26, 78], title: 'Before midnight', what: 'One suitcase leaves. Ten stay.', bags: true,
+  { id: 'midnight', at: '23:15', near: [-26, 78], title: 'Before midnight', what: 'One suitcase leaves. Ten stay.', bags: true,
     cast: { nanny: [0, .1, 0, 'hips'], bubu: [-1.5, .1, .4], dudu: [-2.75, 0, .5], mother: [1.7, -.1, -.3], grandma: [3.1, .1, -.4], rio: [-.9, 1.1, .15, 'sit', .52] }, paris: [-3.75, 1.35, 1.25, 'sleep'],
     lines: [
       ['nanny', 'Darlings, I have to go back. {boss} called. He can’t find the children. They are in their beds. He did not look there.', 'phone'],
