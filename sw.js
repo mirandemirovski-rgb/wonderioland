@@ -1,6 +1,6 @@
 // Keeps the app usable with no signal, and lets a new version in only as a whole. Private data from the sheet is never stored here.
 // Do not edit the version or the list by hand: node tools/stamp.mjs writes both.
-const V = 'metro-28';
+const V = 'metro-29';
 const FILES = {
   'config.js': '97a6cace00c87ce6',
   'css/app.css': '41df441ee18047a0',
@@ -53,7 +53,7 @@ const FILES = {
   'js/fresh.js': '5af5b23dcda00efc',
   'js/fx.js': '501f2c8a0e7f26d6',
   'js/games.js': '4e5a095a20d7b905',
-  'js/guests.js': '4bcbdf02f340a12b',
+  'js/guests.js': '0c8b71458935a64f',
   'js/guide.js': '003324b540bfdf86',
   'js/houses.js': 'af4a64afcde874cf',
   'js/hug.js': '7e998e7a839f35c4',
