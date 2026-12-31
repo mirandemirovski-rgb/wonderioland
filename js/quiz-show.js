@@ -16,7 +16,7 @@ How many children does Maxwell have when Fran rings the bell?|Three|Two|Four|Fiv
 Who is the only boy among the three Sheffield children?|Brighton|Nigel|Michael|Jonah|He is the one in the middle.
 Who is the youngest of the three Sheffield children?|Grace|Maggie|Brighton|Nadine|She sees a therapist and knows all the words for it.
 What was Fran selling from door to door when she met the Sheffields?|Make-up|Shoes|Encyclopedias|Handbags|She came to sell and stayed to work.
-In what kind of shop did Fran work before that?|A bridal shop|A bakery|A record shop|A pet shop|Fran Drescher’s mother worked in one, so this was a small thank you.
+In what kind of shop did Fran work before she became a nanny?|A bridal shop|A bakery|A record shop|A pet shop|Fran Drescher’s mother worked in one, so this was a small thank you.
 What does C.C. always call Fran?|Nanny Fine|Miss Queens|Francesca|The Help|Usually at full volume.
 What is the name of C.C.’s little dog?|Chester|Buster|Oliver|Puddles|He never liked C.C. very much.
 Which singer does Fran love more than anybody?|Barbra Streisand|Bette Midler|Celine Dion|Patti LaBelle|Sylvia loves her just as much.
@@ -28,7 +28,7 @@ What is the name of Fran’s father?|Morty|Shlomo|Stanley|Fred|For years one onl
 What is the name of Fran’s sister?|Nadine|Valerie|Tiffany|Marsha|Fran Drescher has a sister Nadine in real life.
 What is Val’s family name?|Toriello|Imperiali|Rosenberg|Babcock|Italian American, and she lives with her parents.
 Who threw Fran out, just before she met the Sheffields?|Danny|Fred|Steve|Sammy|He was her fiancé and her boss.
-Who took Fran’s place with that fiancé?|Heather Biblow|Bobbi Flekman|Chloe Simpson|Jocelyn|An old rival from high school.
+Which rival took Fran’s place with her fiancé?|Heather Biblow|Bobbi Flekman|Chloe Simpson|Jocelyn|An old rival from high school.
 With what did Fran write the resume she gave to Maxwell?|Lipstick|A green crayon|Nail polish|Mascara|One uses what one has in the bag.
 Which secret does Fran guard more than any other?|Her age|Her weight|Her real name|Her shoe size|It stays a joke through the whole show.
 Fran has twins. What is the name of the boy?|Jonah|Samuel|Max|Morty|Jonah Samuel, a name from Fran’s side.
@@ -72,7 +72,7 @@ Which star of Baywatch plays Heather Biblow?|Pamela Anderson|Carmen Electra|Yasm
 What is the job of Dr. Miller, played by Spalding Gray?|Fran’s therapist|The children’s dentist|Yetta’s doctor|A vet|He needs a lot of patience.
 Who is Todd Oldham, the cousin with the discounts?|A fashion designer|A baker|A travel agent|A jeweller|He played himself.
 Fran finds the perfect man in “Kissing Cousins”. What is wrong with him?|He is her cousin|He is married|He is a priest|He hates Barbra|The title had warned us.
-Who plays that perfect man?|Jon Stewart|Ben Stiller|Adam Sandler|Jerry Seinfeld|Before he made the news himself.
+Which later host of a news comedy plays the perfect man in “Kissing Cousins”?|Jon Stewart|Ben Stiller|Adam Sandler|Jerry Seinfeld|Before he made the news himself.
 What does Fran lose that belongs to Elizabeth Taylor?|A string of black pearls|A diamond ring|A mink coat|A little dog|She loses her memory too.
 Who drives the taxi in the episode with Elizabeth Taylor?|Rosie O’Donnell|Whoopi Goldberg|Bette Midler|Cyndi Lauper|A very bad-tempered driver. Later she came back as herself.
 Coolio comes to the house. What is his real job in the story?|He wraps gifts|He drives a bus|He sells pianos|He is a chef|They needed a rapper. They got a wrapper.
@@ -87,14 +87,14 @@ What happens to Grace in “Deep Throat”?|Her tonsils come out|She breaks an a
 Who is caught smoking in “Smoke Gets in Your Lies”?|Brighton|Maggie|Niles|Maxwell|So Fran takes him to see Yetta.
 Where are Fran and C.C. locked in during Sylvia’s birthday?|The wine cellar|The lift|The attic|The laundry room|“The Whine Cellar”, of course.
 At which card game does Yetta cheat?|Canasta|Poker|Bridge|Blackjack|Brighton turns out to be very good at it.
-A hockey player blames Fran when his team loses. What is the reason?|Her red shoes|Her perfume|Her laugh|Her leopard hat|Soon the whole city believes him.
-For which team does that hockey player play?|New York Rangers|Boston Bruins|New York Islanders|Chicago Blackhawks|Hockey people are superstitious.
+A hockey player blames Fran when his team loses. What is it about her?|Her red shoes|Her perfume|Her laugh|Her leopard hat|Soon the whole city believes him.
+Fran dates a very superstitious hockey player. For which team does he play?|New York Rangers|Boston Bruins|New York Islanders|Chicago Blackhawks|Hockey people are superstitious.
 Where does Fran put her Valentine’s message for Maxwell?|On a billboard in Times Square|On a cake|In the newspaper|On his car|There had been a small mistake about a card.
 What is special about the episode “Oy to the World”?|It is a cartoon|It has no words|It is in black and white|It is a musical on ice|A Christmas story for the whole house.
 Where do Fran and Brighton land in “Oy to the World”?|At the North Pole|In Bethlehem|In Lapland|On the moon|Santa looks a lot like Maxwell there.
 In “A Close Shave”, what is Fran dressed as when she shaves Maxwell?|A nurse|A barber|A nun|A maid|He had to laugh for real while they filmed it.
 On the flight home from Paris, what does Maxwell say, and then take back?|“I love you”|“You’re fired”|“Marry me”|“Call me Max”|There was a lot of turbulence.
-How does the family call that moment on the plane?|The Thing|The Accident|The Paris Problem|The Flight|It takes a whole season to get over it.
+How does the family call what happened on the plane from Paris?|The Thing|The Accident|The Paris Problem|The Flight|It takes a whole season to get over it.
 Maxwell wants to propose at Niagara Falls. What goes wrong?|The water is too loud|He loses the ring|Fran falls asleep|It is closed|She does not hear one word.
 Which star is there on Fran and Maxwell’s first real date?|Elton John|Billy Joel|George Michael|Rod Stewart|Fran hides from him, dressed as Yetta.
 What happens to Fran and Maxwell on their honeymoon?|They are stranded on an island|They miss the boat|They lose their passports|Sylvia comes too|C.C. and Sylvia go and look for them.
