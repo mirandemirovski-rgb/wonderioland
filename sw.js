@@ -1,10 +1,10 @@
 // Keeps the app usable with no signal, and lets a new version in only as a whole. Private data from the sheet is never stored here.
 // Do not edit the version or the list by hand: node tools/stamp.mjs writes both.
-const V = 'metro-32';
+const V = 'metro-33';
 const FILES = {
   'config.js': '97a6cace00c87ce6',
   'css/app.css': '41df441ee18047a0',
-  'css/evening.css': 'e2dda4a16413ae94',
+  'css/evening.css': '7db4ba4429af3166',
   'css/fonts.css': 'e1c2a2cf55455591',
   'css/inside.css': '77f9181f06d8ba4c',
   'css/study-first.css': 'f965be85d59c92ee',
@@ -45,7 +45,7 @@ const FILES = {
   'js/crowd.js': 'ff27ec97b4f34300',
   'js/dictate.js': 'a2a0551c57ccd049',
   'js/enter.js': '6a3630b73f632edb',
-  'js/evening.js': 'ba26aa072167ba7a',
+  'js/evening.js': 'abb6fd85c046dfa7',
   'js/figures-visit.js': 'd407538f0cf84bab',
   'js/figures.js': 'a14e47ce3feddb44',
   'js/flora.js': '25e327452ad4d3da',
@@ -71,6 +71,7 @@ const FILES = {
   'js/postcard.js': '4d34698509cf05f9',
   'js/props.js': '6d8144f3b7e78261',
   'js/puzzles.js': 'f3b0112be1c1273e',
+  'js/quiz-show.js': '0c0ff06652ec6bb3',
   'js/rooms-comic.js': '6ab8273669b39e21',
   'js/rooms-gardens.js': '6566ff08e5b97cd6',
   'js/rooms-map.js': 'b1ff98de588a73ce',
@@ -84,7 +85,7 @@ const FILES = {
   'js/rooms.js': '1b486b0a6237f524',
   'js/sculpt.js': 'd4ad0193afb863ce',
   'js/shelf.js': 'ccdc7a56c57a232d',
-  'js/stage.js': 'bd267d92524888a3',
+  'js/stage.js': '4df921598a037c37',
   'js/study-apps.js': '9a871b82e03405d7',
   'js/study-cat.js': 'eb3b6fbcd845ca04',
   'js/study-draw.js': 'e86e8bbce46ff91c',
